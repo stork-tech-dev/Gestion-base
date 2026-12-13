@@ -1,0 +1,19 @@
+name: stork
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: ${{ contains(fromJSON('["dev","dev:sonnet"]'), github.event.label.name) && 'stork' || format('stork-otro-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  motor:
+    uses: stork-tech-dev/stork-agents/.github/workflows/motor.yml@main
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+    secrets:
+      claude_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
