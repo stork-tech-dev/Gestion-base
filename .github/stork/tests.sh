@@ -4,6 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# JavaScript primero: el informe del PR toma la última línea, que así es la de pytest.
+docker run --rm --network none -v "$PWD:/repo:ro" -w /repo node:22-slim \
+  node --test backend/tests_js/
+
 docker network inspect stork-net >/dev/null 2>&1 || docker network create stork-net >/dev/null
 docker start stork-pg >/dev/null 2>&1 || docker run -d --name stork-pg --network stork-net \
   -e POSTGRES_USER=gestion -e POSTGRES_PASSWORD=gestion -e POSTGRES_DB=gestion \
