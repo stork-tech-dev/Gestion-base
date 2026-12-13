@@ -55,6 +55,14 @@ directa / docker compose local (default); `1` = detrás de un proxy propio
 como Railway o un nginx propio.
 
 ## Tests
+Para correr todos los tests (JavaScript y Python) de una vez, desde la raíz del
+proyecto, con un PostgreSQL descartable en Docker (necesita Docker):
+```bash
+bash .github/stork/tests.sh
+```
+
+También se pueden correr por separado:
+
 ```bash
 docker compose exec backend pytest
 ```
