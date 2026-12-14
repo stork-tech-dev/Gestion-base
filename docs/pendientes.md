@@ -27,12 +27,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
 ## Módulo 03: pendientes
 - No hay macro de botón-link: `<a class="boton ...">` se repite en ~6
   plantillas.
-- `importar_dolar` hace un `db.get` por fila (N+1): aceptable a esta escala;
-  si crece, precargar los proveedores con un `IN`. Hacerlo con
-  `SELECT … WHERE id IN (…) ORDER BY id FOR UPDATE` resuelve además el orden
-  de los locks: hoy el masivo bloquea por nombre/id y el Excel fila por fila en
-  el orden del archivo, así que ambos a la vez sobre proveedores cruzados
-  pueden dar un deadlock (Postgres lo corta con un 500; sin datos corruptos).
 - La pantalla de cambio masivo no tiene entrada en el hub para quien solo
   tiene el permiso puntual `dolar.cambio_masivo` (se entra por URL).
 
@@ -176,6 +170,11 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
   está cubierto; el código la rechaza igual).
 - Una categoría cuyo nombre contiene ">" no se puede referenciar por camino
   (la plantilla lo aclara).
+- La importación de productos (`importacion.py`) toma el lock de cada proveedor
+  en el orden del archivo (vía `crear_producto`), con el lock del árbol ya
+  tomado. Puede trabarse en cruz con el cambio de dólar por Excel/masivo (que
+  bloquean por id) sobre proveedores cruzados: precargar también los
+  proveedores de esa importación en orden de id.
 - La zona de subida + tabla de errores se parece a la de
   `proveedores/dolar_masivo.html`: extraer macro si aparece un tercer uso.
 - El primer commit del módulo (2df420b) tiene el trailer `Co-Authored-By`

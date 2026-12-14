@@ -267,14 +267,25 @@ def historial_dolar(db, proveedor_id: int) -> list[dict]:
     ]
 
 
+def _bloquear_proveedores(db, consulta) -> list[Proveedor]:
+    """Punto ÚNICO donde se toman los locks de proveedores para cambiar el dólar
+    (masivo y Excel): SELECT ... WHERE ... ORDER BY id FOR UPDATE, releyendo las
+    filas. Todos bloquean en el mismo orden (id ascendente), así dos cambios
+    simultáneos sobre proveedores cruzados no pueden trabarse en cruz (deadlock)."""
+    return list(db.scalars(
+        consulta.order_by(Proveedor.id).with_for_update().execution_options(populate_existing=True)
+    ).all())
+
+
 def _proveedores_para_masivo(db, proveedor_ids, bloquear: bool = False) -> list[Proveedor]:
     """Solo activos en dólares; los ids en pesos o inactivos se ignoran.
-    `bloquear=True` (al aplicar): SELECT ... FOR UPDATE, releyendo las filas."""
+    `bloquear=True` (al aplicar): primero bloquea las filas en orden de id; la
+    lectura posterior, ya con los locks tomados, da el orden alfabético de la vista."""
     consulta = _activos_en_dolares()
     if proveedor_ids is not None:
         consulta = consulta.where(Proveedor.id.in_(proveedor_ids))
     if bloquear:
-        consulta = consulta.with_for_update().execution_options(populate_existing=True)
+        _bloquear_proveedores(db, consulta)
     proveedores = list(db.scalars(consulta.order_by(func.lower(Proveedor.nombre), Proveedor.id)).all())
     if not proveedores:
         raise ReglaDeNegocio("No hay proveedores activos en dólares para actualizar.")
@@ -317,20 +328,25 @@ def generar_plantilla_dolar(db) -> bytes:
     return generar_plantilla("Dolar", COLUMNAS_PLANTILLA_DOLAR, INSTRUCCIONES_DOLAR, filas)
 
 
-def _validar_fila_dolar(db, fila: dict, vistos: set) -> tuple[Proveedor, Decimal] | str:
-    """(proveedor, valor) si la fila es válida; si no, el mensaje de error."""
+def _id_fila_dolar(fila: dict) -> int | None:
+    """proveedor_id de la fila, o None si está vacío o no es un entero."""
     try:
-        proveedor_id = celda_entero(fila["proveedor_id"])
+        return celda_entero(fila["proveedor_id"])
     except ValueError:
-        proveedor_id = None
+        return None
+
+
+def _validar_fila_dolar(fila: dict, proveedores: dict[int, Proveedor], vistos: set) -> tuple[Proveedor, Decimal] | str:
+    """(proveedor, valor) si la fila es válida; si no, el mensaje de error.
+    `proveedores` ya viene bloqueado por `importar_dolar` (una sola consulta)."""
+    proveedor_id = _id_fila_dolar(fila)
     if proveedor_id is None:
         return "proveedor_id vacío o inválido"
     if proveedor_id in vistos:
         return "proveedor_id repetido en el archivo"
     vistos.add(proveedor_id)
-    try:
-        proveedor = obtener_proveedor(db, proveedor_id, bloquear=True)
-    except NoEncontrado:
+    proveedor = proveedores.get(proveedor_id)
+    if proveedor is None:
         return "El proveedor no existe"
     valor, error_valor = None, None
     try:
@@ -361,9 +377,13 @@ def importar_dolar(db, autor, contenido: bytes, ip) -> dict:
     """Todo o nada: primero valida TODAS las filas; si alguna falla, no aplica
     ninguna y devuelve la lista de errores."""
     filas = leer_tabla(contenido, ["proveedor_id", "dolar_nuevo"], ["nombre"])
+    # Precarga y lock de todos los proveedores de la planilla en una sola consulta,
+    # en orden de id (mismo orden que el cambio masivo; ver _bloquear_proveedores).
+    ids = sorted({id_fila for _, fila in filas if (id_fila := _id_fila_dolar(fila)) is not None})
+    proveedores = {p.id: p for p in _bloquear_proveedores(db, select(Proveedor).where(Proveedor.id.in_(ids)))}
     errores, validas, vistos = [], [], set()
     for numero, fila in filas:
-        resultado = _validar_fila_dolar(db, fila, vistos)
+        resultado = _validar_fila_dolar(fila, proveedores, vistos)
         if isinstance(resultado, str):
             errores.append({"fila": numero, "error": resultado})
         else:
