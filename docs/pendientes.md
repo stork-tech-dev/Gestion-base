@@ -71,7 +71,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
 - `CAMPOS_SENSIBLES` solo filtra claves de primer nivel del snapshot.
 - `mkdir(UPLOADS_DIR)` se ejecuta al importar `main.py` (falla fuera de
   Docker si `/uploads` no se puede escribir).
-- Import no usado `timezone` en `tests/test_utils.py`.
 
 ## Módulo 04: pendientes
 - Decidir si el Vendedor (quien no edita productos) debe ver costo y margen:
