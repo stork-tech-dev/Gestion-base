@@ -49,3 +49,10 @@ def test_health_db_caida_en_produccion_no_expone_el_error(client, monkeypatch):
 def test_swagger_disponible_fuera_de_produccion(client):
     assert client.get("/docs").status_code == 200
     assert client.get("/openapi.json").status_code == 200
+
+
+def test_openapi_documenta_la_zona_horaria_de_las_fechas(client):
+    descripcion = client.get("/openapi.json").json()["info"]["description"]
+    assert settings.TIMEZONE in descripcion
+    assert "UTC-03:00" in descripcion
+    assert "sin zona horaria" in descripcion

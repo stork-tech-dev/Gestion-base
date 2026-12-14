@@ -26,8 +26,20 @@ async def lifespan(_app: FastAPI):
 
 docs_habilitadas = settings.APP_ENV != "production"
 
+# Descripción de OpenAPI. Las fechas de la API son hora del negocio y salen sin
+# zona horaria (las columnas TIMESTAMP son naive, ver core/utils.ahora_db): el
+# cliente tiene que interpretarlas en la zona del negocio.
+DESCRIPCION_API = (
+    "API REST del sistema de gestión.\n\n"
+    "**Zona horaria de las fechas.** Todas las fechas y horas de la API son hora "
+    f"del negocio, zona `{settings.TIMEZONE}` (UTC-03:00 en Argentina), y salen "
+    "**sin zona horaria**: por ejemplo `2026-12-14T18:30:00`, sin `Z` ni desfase. "
+    "Interpretarlas como hora local del negocio; no convertirlas desde UTC."
+)
+
 app = FastAPI(
     title=settings.APP_NAME,
+    description=DESCRIPCION_API,
     version="0.1.0",
     lifespan=lifespan,
     docs_url="/docs" if docs_habilitadas else None,
