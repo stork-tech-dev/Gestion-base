@@ -15,7 +15,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
 - **Notas de Railway en el README:** volumen para `/uploads`, backups (el
   servicio `backup` no existe allí) y zona horaria del Postgres administrado.
 - **Pin y SRI de los CDN** (Tailwind, htmx, Alpine, Chart.js en la pantalla de reportes).
-- `/health/db` con mensaje genérico cuando `APP_ENV=production`.
 
 ## Módulo 02-B: pendientes que quedaron
 - Roles sin paginación; filtros de usuarios solo por nombre, rol y estado;
