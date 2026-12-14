@@ -48,6 +48,58 @@ def test_snapshot_de_modelo_y_campos(db):
     assert snapshot(None) is None
 
 
+def test_snapshot_quita_sensibles_en_diccionarios_anidados():
+    datos = {
+        "nombre": "Ana",
+        "config": {"pin": "1234", "nivel": 2, "credenciales": {"password_hash": "h", "usuario": "ana"}},
+    }
+    assert snapshot(datos) == {
+        "nombre": "Ana",
+        "config": {"nivel": 2, "credenciales": {"usuario": "ana"}},
+    }
+
+
+def test_snapshot_quita_sensibles_en_diccionarios_dentro_de_listas():
+    datos = {
+        "items": [
+            {"id": 1, "token": "abc", "detalle": {"refresh_token": "r", "cantidad": 3}},
+            [{"clave_especial": "x", "ok": True}],
+            "texto",
+        ],
+        "tupla": ({"access_token": "t", "n": 1},),
+    }
+    assert snapshot(datos) == {
+        "items": [
+            {"id": 1, "detalle": {"cantidad": 3}},
+            [{"ok": True}],
+            "texto",
+        ],
+        "tupla": [{"n": 1}],
+    }
+
+
+def test_snapshot_anidado_respeta_campos_y_no_muta_el_original():
+    datos = {"a": {"pin": "1", "b": 2}, "c": [{"token": "t", "d": 4}]}
+    assert snapshot(datos, campos=["a"]) == {"a": {"b": 2}}
+    assert datos == {"a": {"pin": "1", "b": 2}, "c": [{"token": "t", "d": 4}]}
+
+
+def test_registrar_auditoria_quita_sensibles_anidados(db):
+    registro = registrar_auditoria(
+        db,
+        accion="prueba.crear",
+        entidad="prueba",
+        estado_nuevo={
+            "usuario": {"nombre": "ana", "password_hash": "secreto"},
+            "sesiones": [{"refresh_token": "r1", "ip": "200.1.1.1"}],
+        },
+    )
+    assert registro.estado_nuevo == {
+        "usuario": {"nombre": "ana"},
+        "sesiones": [{"ip": "200.1.1.1"}],
+    }
+
+
 def test_registrar_auditoria_rechaza_estado_anterior_con_cambios_pendientes(db):
     """Si se pasa el objeto mapeado YA modificado (sin flushear) como
     estado_anterior, el snapshot tomado acá adentro daría el estado nuevo:
