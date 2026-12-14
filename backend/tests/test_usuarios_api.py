@@ -67,6 +67,26 @@ def test_edicion(client, crear_usuario, headers_de, db):
     assert db.scalar(select(Auditoria).where(Auditoria.accion == "usuario.editar", Auditoria.entidad_id == u.id))
 
 
+def test_editar_rol_id_nulo_es_422(client, crear_usuario, headers_de, db):
+    h = headers_de(crear_usuario("admin"))
+    u = crear_usuario("vendedor")
+    rol_antes = u.rol_id
+    r = client.put(f"{URL}/{u.id}", json={"rol_id": None}, headers=h)
+    assert r.status_code == 422
+    assert "rol_id no puede ser nulo" in r.text
+    db.refresh(u)
+    assert u.rol_id == rol_antes
+
+
+def test_editar_sin_rol_id_conserva_el_rol(client, crear_usuario, headers_de, db):
+    h = headers_de(crear_usuario("admin"))
+    u = crear_usuario("vendedor")
+    rol_antes = u.rol_id
+    r = client.put(f"{URL}/{u.id}", json={"nombre": "Otro Nombre"}, headers=h)
+    assert r.status_code == 200
+    assert r.json()["rol_id"] == rol_antes
+
+
 def test_editar_password_fuerza_cambio_y_revoca_sesiones(client, crear_usuario, headers_de, db):
     h = headers_de(crear_usuario("admin"))
     u = crear_usuario("vendedor")
