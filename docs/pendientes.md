@@ -57,8 +57,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
 ## Cuando se toque el área
 - Al iniciar sesión no se revoca la sesión anterior del mismo navegador
   (vence sola por inactividad).
-- Las fechas de la API salen sin zona horaria (son hora del negocio,
-  UTC-03:00): documentarlo en OpenAPI.
 - El árbol y los accesos de un usuario inactivo muestran sus permisos como
   vigentes (la barrera real igual lo bloquea).
 - `catalogo_accesos()` se reconstruye en cada llamada.
