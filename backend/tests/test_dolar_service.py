@@ -1,11 +1,12 @@
 import sys
 import types
+from contextlib import contextmanager
 from decimal import Decimal
 from io import BytesIO
 
 import pytest
 from openpyxl import Workbook, load_workbook
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 
 from app.core.errores import DatoInvalido, ReglaDeNegocio
 from app.models import Auditoria, EstadoProveedor, OrigenCambioDolar, ProveedorDolarHistorial
@@ -274,3 +275,61 @@ def test_importar_fila_sin_modificar_de_proveedor_desactivado_es_sin_cambios(db,
     # Si la fila del desactivado SÍ cambia el dólar, sigue siendo un error.
     resultado = servicio.importar_dolar(db, admin, _xlsx([["proveedor_id", "dolar_nuevo"], [activo.id, 1000], [desactivado.id, 1100]]), None)
     assert resultado["errores"] == [{"fila": 3, "error": "El proveedor no está activo"}]
+
+
+@contextmanager
+def _sentencias(db):
+    """Captura el SQL que ejecuta la sesión (para verificar los locks tomados)."""
+    conexion = db.connection()
+    capturadas = []
+
+    def capturar(_conn, _cursor, statement, _parameters, _context, _executemany):
+        capturadas.append(statement)
+
+    event.listen(conexion, "before_cursor_execute", capturar)
+    try:
+        yield capturadas
+    finally:
+        event.remove(conexion, "before_cursor_execute", capturar)
+
+
+def _bloqueos_de_proveedores(sql: list[str]) -> list[str]:
+    return [s for s in sql if "FROM proveedores" in s and "FOR UPDATE" in s]
+
+
+def test_importar_precarga_proveedores_con_un_solo_select_for_update_en_orden_de_id(db, admin):
+    """Una sola consulta con FOR UPDATE para toda la planilla, ordenada por id
+    (no un db.get por fila) y el resultado no cambia."""
+    c = _prov(db, admin, "Lock Excel C", dolar="1000")
+    a = _prov(db, admin, "Lock Excel A", dolar="1000")
+    b = _prov(db, admin, "Lock Excel B", dolar="1000")
+    contenido = _xlsx([["proveedor_id", "dolar_nuevo"], [c.id, 1100], [a.id, 1200], [b.id, 1300]])
+    with _sentencias(db) as sql:
+        resultado = servicio.importar_dolar(db, admin, contenido, None)
+    assert resultado == {"aplicados": 3, "sin_cambios": 0, "errores": []}
+    bloqueos = _bloqueos_de_proveedores(sql)
+    assert len(bloqueos) == 1
+    assert "ORDER BY proveedores.id" in bloqueos[0] and "IN" in bloqueos[0]
+    assert (a.dolar_actual, b.dolar_actual, c.dolar_actual) == (Decimal("1200"), Decimal("1300"), Decimal("1100"))
+
+
+def test_importar_con_errores_igual_bloquea_en_orden_de_id_y_no_aplica(db, admin):
+    a = _prov(db, admin, "Lock Excel error A", dolar="1000")
+    with _sentencias(db) as sql:
+        resultado = servicio.importar_dolar(db, admin, _xlsx([["proveedor_id", "dolar_nuevo"], [a.id, 1100], [999999, 10]]), None)
+    assert resultado["aplicados"] == 0 and resultado["errores"] == [{"fila": 3, "error": "El proveedor no existe"}]
+    assert len(_bloqueos_de_proveedores(sql)) == 1 and a.dolar_actual == Decimal("1000")
+
+
+def test_masivo_bloquea_en_orden_de_id_pero_muestra_por_nombre(db, admin, monkeypatch):
+    """Mismo orden de locks que la importación (por id), aunque la vista siga
+    ordenada alfabéticamente."""
+    monkeypatch.setattr(servicio, "_recalcular_precios", lambda db, pid: None)
+    z = _prov(db, admin, "Z lock masivo", dolar="1000")  # id menor, nombre último
+    m = _prov(db, admin, "M lock masivo", dolar="1000")
+    with _sentencias(db) as sql:
+        vista = servicio.aplicar_masivo(db, admin, [m.id, z.id], ModalidadMasiva.VALOR, Decimal("1300"), None)
+    bloqueos = _bloqueos_de_proveedores(sql)
+    assert len(bloqueos) == 1 and "ORDER BY proveedores.id" in bloqueos[0]
+    assert [f["nombre"] for f in vista] == ["M lock masivo", "Z lock masivo"]
+    assert z.dolar_actual == Decimal("1300.00") and m.dolar_actual == Decimal("1300.00")
