@@ -30,6 +30,8 @@ CAMPOS_SENSIBLES = frozenset(
 
 
 def _valor_json(valor):
+    """Convierte a tipos JSON y quita CAMPOS_SENSIBLES a CUALQUIER profundidad:
+    también dentro de diccionarios anidados y de diccionarios dentro de listas."""
     if isinstance(valor, Enum):
         return valor.value
     if isinstance(valor, Decimal):
@@ -39,7 +41,7 @@ def _valor_json(valor):
     if isinstance(valor, UUID):
         return str(valor)
     if isinstance(valor, dict):
-        return {str(k): _valor_json(v) for k, v in valor.items()}
+        return {str(k): _valor_json(v) for k, v in valor.items() if str(k) not in CAMPOS_SENSIBLES}
     if isinstance(valor, (list, tuple, set)):
         return [_valor_json(v) for v in valor]
     return valor
@@ -55,7 +57,7 @@ def snapshot(obj, campos=None) -> dict | None:
         datos = {attr.key: getattr(obj, attr.key) for attr in inspect(obj).mapper.column_attrs}
     if campos is not None:
         datos = {k: datos[k] for k in campos if k in datos}
-    return {k: _valor_json(v) for k, v in datos.items() if k not in CAMPOS_SENSIBLES}
+    return _valor_json(datos)
 
 
 def _tiene_cambios_pendientes(obj) -> bool:

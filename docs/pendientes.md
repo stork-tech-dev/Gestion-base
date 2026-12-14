@@ -64,7 +64,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
   tokens.
 - `formatearNumero` redondea si llegan más de 2 decimales (hoy la API
   siempre manda 2).
-- `CAMPOS_SENSIBLES` solo filtra claves de primer nivel del snapshot.
 - `mkdir(UPLOADS_DIR)` se ejecuta al importar `main.py` (falla fuera de
   Docker si `/uploads` no se puede escribir).
 
