@@ -280,12 +280,15 @@ def _bloquear_proveedores(db, consulta) -> list[Proveedor]:
 def _proveedores_para_masivo(db, proveedor_ids, bloquear: bool = False) -> list[Proveedor]:
     """Solo activos en dólares; los ids en pesos o inactivos se ignoran.
     `bloquear=True` (al aplicar): primero bloquea las filas en orden de id; la
-    lectura posterior, ya con los locks tomados, da el orden alfabético de la vista."""
+    lectura posterior trae SOLO esas filas y da el orden alfabético de la vista."""
     consulta = _activos_en_dolares()
     if proveedor_ids is not None:
         consulta = consulta.where(Proveedor.id.in_(proveedor_ids))
     if bloquear:
-        _bloquear_proveedores(db, consulta)
+        # Sin este filtro, la segunda lectura podría sumar un proveedor que pasó a
+        # cumplir las condiciones después del lock, y se modificaría sin bloquear.
+        ids_bloqueados = [p.id for p in _bloquear_proveedores(db, consulta)]
+        consulta = consulta.where(Proveedor.id.in_(ids_bloqueados))
     proveedores = list(db.scalars(consulta.order_by(func.lower(Proveedor.nombre), Proveedor.id)).all())
     if not proveedores:
         raise ReglaDeNegocio("No hay proveedores activos en dólares para actualizar.")

@@ -333,3 +333,24 @@ def test_masivo_bloquea_en_orden_de_id_pero_muestra_por_nombre(db, admin, monkey
     assert len(bloqueos) == 1 and "ORDER BY proveedores.id" in bloqueos[0]
     assert [f["nombre"] for f in vista] == ["M lock masivo", "Z lock masivo"]
     assert z.dolar_actual == Decimal("1300.00") and m.dolar_actual == Decimal("1300.00")
+
+
+def test_masivo_no_modifica_un_proveedor_que_no_quedo_bloqueado(db, admin, monkeypatch):
+    """Si un proveedor pasa a cumplir el filtro entre el lock y la lectura, queda
+    afuera: modificarlo sin lock rompería el orden de bloqueo."""
+    monkeypatch.setattr(servicio, "_recalcular_precios", lambda db, pid: None)
+    a = _prov(db, admin, "Lock tardio A", dolar="1000")
+    bloquear_original = servicio._bloquear_proveedores
+    tardio = []
+
+    def bloquear_y_luego_aparece_otro(db, consulta):
+        bloqueados = bloquear_original(db, consulta)
+        tardio.append(_prov(db, admin, "Lock tardio B", dolar="1000"))
+        return bloqueados
+
+    monkeypatch.setattr(servicio, "_bloquear_proveedores", bloquear_y_luego_aparece_otro)
+    vista = servicio.aplicar_masivo(db, admin, None, ModalidadMasiva.VALOR, Decimal("1300"), None)
+    nombres = [f["nombre"] for f in vista]
+    assert "Lock tardio A" in nombres and "Lock tardio B" not in nombres
+    assert tardio[0].dolar_actual == Decimal("1000.00")
+    assert a.dolar_actual == Decimal("1300.00")
