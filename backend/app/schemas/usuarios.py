@@ -2,7 +2,7 @@ import re
 from datetime import date, datetime
 from typing import Annotated
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
 
 from app.models import ResultadoAcceso
 from app.schemas.auth import Password
@@ -45,6 +45,15 @@ class UsuarioEditar(BaseModel):
     fecha_nacimiento: date | None = None
     celular: Celular = None
     password: Password | None = None
+
+    @field_validator("rol_id", mode="before")
+    @classmethod
+    def _rol_no_nulo(cls, valor):
+        # Solo corre si el campo se envió: un null explícito es un error,
+        # no un "no cambiar" (para eso se omite el campo).
+        if valor is None:
+            raise ValueError("rol_id no puede ser nulo: omití el campo para no cambiar el rol")
+        return valor
 
 
 class UsuarioEstado(BaseModel):

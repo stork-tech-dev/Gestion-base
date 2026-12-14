@@ -59,7 +59,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
   (vence sola por inactividad).
 - Las fechas de la API salen sin zona horaria (son hora del negocio,
   UTC-03:00): documentarlo en OpenAPI.
-- `PUT /usuarios/{id}` con `rol_id: null` se ignora en silencio.
 - El árbol y los accesos de un usuario inactivo muestran sus permisos como
   vigentes (la barrera real igual lo bloquea).
 - `catalogo_accesos()` se reconstruye en cada llamada.
