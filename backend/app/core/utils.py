@@ -165,3 +165,9 @@ def pesos_texto(valor) -> str:
     monto = redondear(valor)
     texto = f"{abs(monto):,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
     return f"{'-' if monto < 0 else ''}$ {texto}"
+
+
+def validar_rango_fechas(fecha_inicio, fecha_fin) -> None:
+    """Valida que el inicio no sea posterior al fin (cualquiera de los dos puede ser None)."""
+    if fecha_inicio is not None and fecha_fin is not None and fecha_inicio > fecha_fin:
+        raise DatoInvalido("La fecha de inicio no puede ser posterior a la fecha de fin")

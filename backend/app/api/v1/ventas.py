@@ -17,7 +17,7 @@ from app.core.permisos import Modulo, Recurso
 from app.core.seguridad import requiere_permiso
 from app.core.utils import ip_de_request
 from app.models import EstadoVenta, Usuario
-from app.schemas.comunes import RespuestaPaginada
+from app.schemas.comunes import PAGINA_MAXIMA, RespuestaPaginada
 from app.schemas.ventas import (
     AnularVenta,
     CantidadLinea,
@@ -50,7 +50,6 @@ puede_vender = requiere_permiso(Modulo.VENTAS, "crear")
 puede_descontar = requiere_permiso(Modulo.VENTAS, "crear", Recurso.VENTA_DESCUENTO)
 puede_anular = requiere_permiso(Modulo.VENTAS, "eliminar", Recurso.VENTA_ANULAR)
 
-PAGINA_MAXIMA = 100_000
 LIMITE_BUSQUEDA_MAXIMO = 20
 
 

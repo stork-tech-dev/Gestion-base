@@ -11,7 +11,7 @@ from app.core.permisos import Modulo, Recurso
 from app.core.seguridad import requiere_permiso
 from app.core.utils import ip_de_request
 from app.models import TipoMovimientoStock, Usuario
-from app.schemas.comunes import RespuestaPaginada
+from app.schemas.comunes import PAGINA_MAXIMA, RespuestaPaginada
 from app.schemas.stock import (
     BajaCrear,
     IngresoCrear,
@@ -35,7 +35,6 @@ puede_minimos = requiere_permiso(Modulo.STOCK, "editar")
 puede_baja = requiere_permiso(Modulo.STOCK, "crear", Recurso.STOCK_BAJA)
 puede_motivos = requiere_permiso(Modulo.STOCK, "editar", Recurso.STOCK_MOTIVOS_BAJA)
 
-PAGINA_MAXIMA = 100_000
 
 
 @router.get("", response_model=RespuestaPaginada[StockResponse])

@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from app.core.auditoria import registrar_auditoria, snapshot
 from app.core.errores import DatoInvalido, NoEncontrado, ReglaDeNegocio
-from app.core.utils import filtro_texto, nombre_libre, normalizar_texto, redondear, redondear_hacia_abajo
+from app.core.utils import filtro_texto, nombre_libre, normalizar_texto, redondear, redondear_hacia_abajo, validar_rango_fechas
 from app.models import MedioDePago, MotivoDescuento
 from app.services.configuracion import obtener_configuracion
 
@@ -105,11 +105,6 @@ def _nombre_libre(db, nombre: str, excepto_id: int | None = None) -> str:
                         mensaje_duplicado=lambda m: f"Ya existe el motivo '{m.nombre}'")
 
 
-def _validar_fechas(fecha_inicio, fecha_fin) -> None:
-    if fecha_inicio is not None and fecha_fin is not None and fecha_inicio > fecha_fin:
-        raise DatoInvalido("La fecha de inicio no puede ser posterior a la fecha de fin")
-
-
 def _medios_de(db, medio_de_pago_ids: list[int]) -> list[MedioDePago]:
     """Medios de pago habilitados para un motivo (vacío = todos). Valida que
     todos los ids existan; el schema ya garantiza que no vengan repetidos."""
@@ -140,7 +135,7 @@ def crear_motivo(db, autor, datos, ip) -> MotivoDescuento:
     nombre = _nombre_libre(db, datos.nombre)
     if datos.porcentaje_sugerido is not None:
         validar_porcentaje(db, datos.porcentaje_sugerido)
-    _validar_fechas(datos.fecha_inicio, datos.fecha_fin)
+    validar_rango_fechas(datos.fecha_inicio, datos.fecha_fin)
     medios = _medios_de(db, datos.medio_de_pago_ids)
     motivo = MotivoDescuento(
         nombre=nombre, nota=normalizar_texto(datos.nota), porcentaje_sugerido=datos.porcentaje_sugerido,
@@ -160,7 +155,7 @@ def editar_motivo(db, autor, motivo: MotivoDescuento, datos, ip) -> MotivoDescue
     nombre = _nombre_libre(db, datos.nombre, excepto_id=motivo.id)
     if datos.porcentaje_sugerido is not None:
         validar_porcentaje(db, datos.porcentaje_sugerido)
-    _validar_fechas(datos.fecha_inicio, datos.fecha_fin)
+    validar_rango_fechas(datos.fecha_inicio, datos.fecha_fin)
     medios = _medios_de(db, datos.medio_de_pago_ids)
     antes = _snapshot_motivo(motivo)
     motivo.nombre = nombre

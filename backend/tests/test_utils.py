@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -5,6 +6,7 @@ import pytest
 from sqlalchemy import literal, select
 
 from config import settings
+from app.core.errores import DatoInvalido
 from app.core.utils import (
     ahora,
     ahora_db,
@@ -21,6 +23,7 @@ from app.core.utils import (
     redondear_hacia_arriba,
     sin_tildes,
     sin_tildes_sql,
+    validar_rango_fechas,
 )
 
 
@@ -165,3 +168,16 @@ def test_rango_fechas_con_hasta_inclusivo(db):
     assert db.scalar(select(literal(True)).where(*condiciones)) is True
     assert db.scalar(select(literal(True)).where(*rango_fechas(columna, None, date(2026, 9, 24)))) is None
     assert db.scalar(select(literal(True)).where(*rango_fechas(columna, date(2026, 9, 26), None))) is None
+
+
+def test_validar_rango_fechas_acepta_extremos_nulos_e_igualdad():
+    hoy = date(2026, 1, 10)
+    validar_rango_fechas(None, hoy)  # sin inicio: no valida
+    validar_rango_fechas(hoy, None)  # sin fin: no valida
+    validar_rango_fechas(None, None)
+    validar_rango_fechas(hoy, hoy)  # misma fecha es válida
+
+
+def test_validar_rango_fechas_rechaza_inicio_posterior_al_fin():
+    with pytest.raises(DatoInvalido, match="posterior a la fecha de fin"):
+        validar_rango_fechas(date(2026, 2, 1), date(2026, 1, 31))
