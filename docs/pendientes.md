@@ -98,7 +98,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
   que sigue valiendo solo para los precios de lista. Decisión 13 del plan.
 - `medios_pago.editar_plan` / `cambiar_estado_plan` no validan `medio.soporta_cuotas` (sin efecto en dinero: `planes_disponibles` devuelve [] y `registrar_pagos` rechaza).
 - Faltan tests de `editar_plan` y del estado de un plan, de las auditorías de medios de pago, del email del cliente, de los filtros de `listar_clientes` y de los límites de `/clientes/buscar`.
-- `test_clientes.py`: el filtro por localidad tiene una aserción débil (`total >= 1`); pasarla a `== 1` y verificar el nombre.
 - `test_productos_alcanzados_solo_medio_de_pago_es_none` tiene mal el nombre (el alcance también tiene "todos los productos").
 - Rendimiento de promociones: la ganadora se simula dos veces en `_recalcular` y `rama_de_ids` carga todas las categorías (con pocas promociones no se nota).
 - `schemas/promociones.py`: la lista de alcances no tiene `max_length` (poner `max_length=200`).
