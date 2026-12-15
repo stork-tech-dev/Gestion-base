@@ -176,8 +176,9 @@ def test_listar_clientes_filtra_por_localidad(db, crear_usuario):
     admin = crear_usuario("admin")
     c = servicio.crear_cliente(db, admin, ClienteCrear(nombre="Cliente cordoba", localidad="Córdoba"), None)
     resultados, total = servicio.listar_clientes(db, localidad="cordoba")
-    assert c.id in {x.id for x in resultados}
-    assert total >= 1
+    assert total == 1
+    assert [x.id for x in resultados] == [c.id]
+    assert resultados[0].nombre == "Cliente cordoba"
 
 
 def test_buscar_por_nombre_sin_tildes(db, crear_usuario):
