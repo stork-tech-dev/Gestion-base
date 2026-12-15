@@ -52,6 +52,10 @@ def login(datos: LoginRequest, request: Request, response: Response, db: Session
     except auth.CredencialesInvalidas:
         db.commit()  # el intento fallido queda registrado igual
         raise
+    # Un ingreso exitoso cierra la sesión anterior de este navegador (la cookie
+    # de refresh que todavía trae): no quedan sesiones vivas sin uso. Si el
+    # login falla, no llega acá y la sesión previa sigue vigente.
+    auth.revocar_sesion(db, _refresh_de(request, None))
     if not usuario.debe_cambiar_password:
         auth.marcar_acceso(db, usuario)
     access, refresh, _ = auth.generar_tokens(db, usuario, ip)
