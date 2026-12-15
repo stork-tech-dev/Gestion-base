@@ -20,8 +20,6 @@
     id: null, nombre: '', pais: '', provincia: '', telefono: '', email: '', notas: '',
     moneda: 'ars', monedaOriginal: null, dolar_actual: '',
   });
-  const textoONull = (valor) => String(valor ?? '').trim() || null;
-
   window.proveedoresListado = function ({ usaDolar, puedeEditar, esAdmin }) {
     return {
       usaDolar,
@@ -156,14 +154,14 @@
       _cuerpo() {
         const cuerpo = {
           nombre: this.form.nombre,
-          pais: textoONull(this.form.pais),
-          provincia: textoONull(this.form.provincia),
-          telefono: textoONull(this.form.telefono),
-          email: textoONull(this.form.email),
-          notas: textoONull(this.form.notas),
+          pais: window.textoONull(this.form.pais),
+          provincia: window.textoONull(this.form.provincia),
+          telefono: window.textoONull(this.form.telefono),
+          email: window.textoONull(this.form.email),
+          notas: window.textoONull(this.form.notas),
           moneda: this.form.moneda,
         };
-        if (this.pideDolarInicial()) cuerpo.dolar_actual = textoONull(this.form.dolar_actual);
+        if (this.pideDolarInicial()) cuerpo.dolar_actual = window.textoONull(this.form.dolar_actual);
         return cuerpo;
       },
 

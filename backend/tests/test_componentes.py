@@ -7,11 +7,10 @@ def render(fuente: str, **contexto) -> str:
     return templates.env.from_string(fuente).render(**contexto)
 
 
-def test_badge_y_estado_texto():
-    html = render('{% from "components/badge.html" import badge, estado_texto %}{{ badge("Activo", "exito") }}{{ estado_texto("Pendiente", "peligro") }}{{ badge("X", "inventada") }}')
-    assert "bg-success/15" in html and "Activo" in html
+def test_estado_texto():
+    html = render('{% from "components/badge.html" import estado_texto %}{{ estado_texto("Pendiente", "peligro") }}{{ estado_texto("X", "inventada") }}')
     assert "text-danger" in html and "Pendiente" in html
-    assert "bg-surface-alt" in html  # variante desconocida → neutro
+    assert "text-texto-muted" in html  # variante desconocida → neutro
 
 
 def test_botones_accion_volver_y_acciones():

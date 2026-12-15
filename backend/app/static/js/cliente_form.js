@@ -4,8 +4,6 @@
 (function () {
   'use strict';
 
-  const textoONull = (valor) => String(valor ?? '').trim() || null;
-
   window.clienteFormulario = {
     vacio: () => ({
       id: null, nombre: '', dni: '', cuit: '', condicion_iva: 'consumidor_final',
@@ -14,14 +12,14 @@
     // Campos opcionales vacíos → null (la API los guarda como NULL).
     cuerpo: (form) => ({
       nombre: form.nombre,
-      dni: textoONull(form.dni),
-      cuit: textoONull(form.cuit),
+      dni: window.textoONull(form.dni),
+      cuit: window.textoONull(form.cuit),
       condicion_iva: form.condicion_iva,
-      domicilio: textoONull(form.domicilio),
-      codigo_postal: textoONull(form.codigo_postal),
-      localidad: textoONull(form.localidad),
-      telefono: textoONull(form.telefono),
-      email: textoONull(form.email),
+      domicilio: window.textoONull(form.domicilio),
+      codigo_postal: window.textoONull(form.codigo_postal),
+      localidad: window.textoONull(form.localidad),
+      telefono: window.textoONull(form.telefono),
+      email: window.textoONull(form.email),
     }),
   };
 })();

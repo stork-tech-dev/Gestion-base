@@ -81,7 +81,7 @@
       },
 
       celdaEstado(m) {
-        return m.activo ? window.estadoHtml('Activo', 'exito') : window.estadoHtml('Inactivo', 'peligro');
+        return window.estadoActivoHtml(m.activo);
       },
 
       ver(m) {

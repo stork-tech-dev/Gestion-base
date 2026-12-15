@@ -15,8 +15,6 @@
     id: null, nombre: '', nota: '', sinSugerido: true, porcentaje_sugerido: '',
     habilita_cuotas_sin_interes: false, fecha_inicio: '', fecha_fin: '', medio_de_pago_ids: [],
   });
-  const textoONull = (valor) => String(valor ?? '').trim() || null;
-
   window.motivosDescuentoListado = function ({ puedeEditar, porcentajesDescuento }) {
     return {
       puedeEditar,
@@ -77,8 +75,7 @@
       },
 
       celdaNombre(m) {
-        const nombre = window.escaparHtml(m.nombre);
-        return m.nota ? `<span title="${window.escaparHtml(m.nota)}">${nombre}</span>` : nombre;
+        return window.nombreConNotaHtml(m.nombre, m.nota);
       },
 
       porcentajeTexto(m) {
@@ -87,7 +84,7 @@
       },
 
       celdaEstado(m) {
-        return m.activo ? window.estadoHtml('Activo', 'exito') : window.estadoHtml('Inactivo', 'peligro');
+        return window.estadoActivoHtml(m.activo);
       },
 
       alAlternarSinSugerido() {
@@ -123,7 +120,7 @@
       _cuerpo() {
         return {
           nombre: this.form.nombre,
-          nota: textoONull(this.form.nota),
+          nota: window.textoONull(this.form.nota),
           porcentaje_sugerido: this.form.sinSugerido ? null : Number(this.form.porcentaje_sugerido),
           habilita_cuotas_sin_interes: this.form.habilita_cuotas_sin_interes,
           fecha_inicio: this.form.fecha_inicio || null,
