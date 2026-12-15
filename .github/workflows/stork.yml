@@ -26,3 +26,5 @@ jobs:
       actions: write
     secrets:
       claude_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      telegram_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      telegram_chat: ${{ secrets.TELEGRAM_CHAT_ID }}
