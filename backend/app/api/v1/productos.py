@@ -13,7 +13,7 @@ from app.core.seguridad import requiere_permiso
 from app.core.utils import ip_de_request
 from app.models import TemporadaProducto, Usuario
 from app.reports.etiquetas_pdf import generar_etiquetas
-from app.schemas.comunes import RespuestaPaginada
+from app.schemas.comunes import PAGINA_MAXIMA, RespuestaPaginada
 from app.schemas.productos import (
     FotoResponse,
     PedidoEtiquetas,
@@ -42,7 +42,6 @@ puede_editar = requiere_permiso(Modulo.PRODUCTOS, "editar")
 # Postgres y daba 500. Los ids enormes no hacen falta acotarlos: Postgres los
 # compara como numeric y la respuesta es vacía o 404 (probado).
 PRECIO_MAXIMO = 100_000_000   # NUMERIC(10, 2), igual que el costo
-PAGINA_MAXIMA = 100_000
 
 
 @router.get("", response_model=RespuestaPaginada[ProductoResponse])

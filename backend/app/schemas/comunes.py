@@ -3,6 +3,9 @@ from typing import Generic, TypeVar
 
 from pydantic import BaseModel
 
+# tope de ?pagina= en todos los listados paginados
+PAGINA_MAXIMA = 100_000
+
 T = TypeVar("T")
 
 

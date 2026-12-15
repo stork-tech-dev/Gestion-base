@@ -16,7 +16,7 @@ from app.schemas.clientes import (
     ClientePromocionAsignar,
     ClienteResponse,
 )
-from app.schemas.comunes import RespuestaPaginada
+from app.schemas.comunes import PAGINA_MAXIMA, RespuestaPaginada
 from app.services import clientes as servicio
 from app.services import promociones as servicio_promociones
 from app.services.clientes import LIMITE_BUSQUEDA_MAXIMO, TAMANO_MAXIMO
@@ -30,7 +30,6 @@ puede_editar = requiere_permiso(Modulo.CLIENTES, "editar")
 # Rutas fijas (/buscar) ANTES de /{cliente_id}: mismo motivo que stock.py y
 # productos.py (si no, "/buscar" se probaría primero como cliente_id=int y
 # fallaría la conversión con 422 en vez de resolver la ruta fija).
-PAGINA_MAXIMA = 100_000
 
 
 @router.get("", response_model=RespuestaPaginada[ClienteResponse])

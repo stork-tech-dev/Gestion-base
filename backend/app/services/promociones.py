@@ -9,7 +9,7 @@ from sqlalchemy import and_, func, or_, select
 
 from app.core.auditoria import registrar_auditoria, snapshot
 from app.core.errores import DatoInvalido, NoEncontrado, ReglaDeNegocio
-from app.core.utils import ahora_db, filtro_texto, nombre_libre, normalizar_texto
+from app.core.utils import ahora_db, filtro_texto, nombre_libre, normalizar_texto, validar_rango_fechas
 from app.models import (
     Categoria, Cliente, ClientePromocion, MedioDePago, PAGAS_POR_GRUPO, Producto, Promocion,
     PromocionAlcance, TAMANO_GRUPO, TipoAlcancePromocion, TipoPromocion,
@@ -183,11 +183,6 @@ def _nombre_libre(db, nombre: str, excepto_id: int | None = None) -> str:
                         mensaje_duplicado=lambda p: f"Ya existe la promoción '{p.nombre}'")
 
 
-def _validar_fechas(fecha_inicio, fecha_fin) -> None:
-    if fecha_inicio is not None and fecha_fin is not None and fecha_inicio > fecha_fin:
-        raise DatoInvalido("La fecha de inicio no puede ser posterior a la fecha de fin")
-
-
 def _validar_porcentaje_segun_tipo(tipo: TipoPromocion, porcentaje: int | None) -> None:
     if tipo is TipoPromocion.PORCENTAJE and porcentaje is None:
         raise DatoInvalido("El porcentaje de descuento es obligatorio en promociones de tipo porcentaje")
@@ -247,7 +242,7 @@ def _snapshot_promocion(promo: Promocion) -> dict:
 
 def crear_promocion(db, autor, datos, ip) -> Promocion:
     _validar_porcentaje_segun_tipo(datos.tipo, datos.porcentaje_descuento)
-    _validar_fechas(datos.fecha_inicio, datos.fecha_fin)
+    validar_rango_fechas(datos.fecha_inicio, datos.fecha_fin)
     nombre = _nombre_libre(db, datos.nombre)
     normalizados = _validar_alcances(db, datos.alcances)
     promo = Promocion(
@@ -266,7 +261,7 @@ def crear_promocion(db, autor, datos, ip) -> Promocion:
 
 def editar_promocion(db, autor, promo: Promocion, datos, ip) -> Promocion:
     _validar_porcentaje_segun_tipo(datos.tipo, datos.porcentaje_descuento)
-    _validar_fechas(datos.fecha_inicio, datos.fecha_fin)
+    validar_rango_fechas(datos.fecha_inicio, datos.fecha_fin)
     nombre = _nombre_libre(db, datos.nombre, excepto_id=promo.id)
     normalizados = _validar_alcances(db, datos.alcances)
     antes = _snapshot_promocion(promo)

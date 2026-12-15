@@ -15,8 +15,6 @@
     id: null, nombre: '', nota: '', tipo: 'dos_x_uno', porcentaje_descuento: '',
     fecha_inicio: '', fecha_fin: '', alcances: [], medio_de_pago_ids: [],
   });
-  const textoONull = (valor) => String(valor ?? '').trim() || null;
-
   window.promocionesListado = function ({ puedeEditar }) {
     return {
       puedeEditar,
@@ -80,12 +78,11 @@
       },
 
       celdaNombre(p) {
-        const nombre = window.escaparHtml(p.nombre);
-        return p.nota ? `<span title="${window.escaparHtml(p.nota)}">${nombre}</span>` : nombre;
+        return window.nombreConNotaHtml(p.nombre, p.nota);
       },
 
       celdaEstado(p) {
-        return p.activo ? window.estadoHtml('Activo', 'exito') : window.estadoHtml('Inactivo', 'peligro');
+        return window.estadoActivoHtml(p.activo);
       },
 
       tipoTexto(p) {
@@ -182,7 +179,7 @@
         ];
         return {
           nombre: this.form.nombre,
-          nota: textoONull(this.form.nota),
+          nota: window.textoONull(this.form.nota),
           tipo: this.form.tipo,
           porcentaje_descuento: this.form.tipo === 'porcentaje' ? Number(this.form.porcentaje_descuento) : null,
           fecha_inicio: this.form.fecha_inicio || null,

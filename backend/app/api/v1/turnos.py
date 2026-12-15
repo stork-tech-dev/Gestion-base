@@ -16,7 +16,7 @@ from app.schemas.caja import (
     ArqueoEsperadoResponse, ArqueoLinea, ArqueoRegistrar, ArqueoResponse, RetiroCrear, RetiroResponse, TurnoAbrir,
     TurnoResponse,
 )
-from app.schemas.comunes import RespuestaPaginada
+from app.schemas.comunes import PAGINA_MAXIMA, RespuestaPaginada
 from app.services import arqueo as servicio_arqueo
 from app.services import turnos as servicio
 
@@ -26,7 +26,6 @@ puede_ver = requiere_permiso(Modulo.CAJA, "ver")
 puede_arquear = requiere_permiso(Modulo.CAJA, "crear", Recurso.CAJA_ARQUEO)
 puede_retirar = requiere_permiso(Modulo.CAJA, "crear", Recurso.CAJA_RETIRO)
 
-PAGINA_MAXIMA = 100_000
 
 
 def _respuesta(turno) -> TurnoResponse:

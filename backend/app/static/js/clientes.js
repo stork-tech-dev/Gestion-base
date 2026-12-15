@@ -81,7 +81,7 @@
       },
 
       celdaEstado(c) {
-        return c.activo ? window.estadoHtml('Activo', 'exito') : window.estadoHtml('Inactivo', 'peligro');
+        return window.estadoActivoHtml(c.activo);
       },
 
       get promocionesDisponibles() {

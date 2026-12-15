@@ -13,7 +13,7 @@ from app.core.seguridad import requiere_permiso
 from app.core.utils import ip_de_request
 from app.models import EstadoAuditoriaInventario, Usuario
 from app.reports.auditoria_pdf import generar_pdf_auditoria, generar_xls_auditoria
-from app.schemas.comunes import RespuestaPaginada
+from app.schemas.comunes import PAGINA_MAXIMA, RespuestaPaginada
 from app.schemas.stock import (
     AuditoriaDetalle,
     AuditoriaIniciar,
@@ -33,7 +33,6 @@ router = APIRouter(prefix="/auditorias-inventario", tags=["auditorias-inventario
 puede_ver = requiere_permiso(Modulo.STOCK, "ver")
 puede_auditar = requiere_permiso(Modulo.STOCK, "crear", Recurso.STOCK_AUDITORIA)
 
-PAGINA_MAXIMA = 100_000
 
 
 @router.get("", response_model=RespuestaPaginada[AuditoriaResponse])

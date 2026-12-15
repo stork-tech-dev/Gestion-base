@@ -110,7 +110,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
 - `compras_total` del cliente sale "0" en vez de "0.00" (cosmético: el JS formatea).
 - Faltan tests de API de `/ventas/producto`, `/ventas/productos`, `/ventas/vendedores`, `/ventas/{id}/recalcular`, DELETE de ítem y de venta, etc.
 - `GET /configuracion/promociones/catalogos` no tiene `response_model` (Principio 1, documentación de OpenAPI).
-- DRY: `PAGINA_MAXIMA` repetida en 5 routers (y ahora también en `api/v1/turnos.py`, sesión 07; llevarla a `schemas/comunes.py`); `_validar_fechas` idéntica en `services/descuentos.py` y `services/promociones.py` (llevarla a `core/utils.py::validar_rango_fechas`); `textoONull` en 4 JS (pasar a `window.textoONull` en `app.js`); `celdaEstado` en 5 JS y `celdaNombre` en 2 (helpers globales `estadoActivoHtml` / `nombreConNotaHtml`); `CLASES_BADGE` de `app.js` duplica `FONDOS_BADGE` de `components/badge.html`.
 - Ids de path mayores que BIGINT dan 500 (afecta a todo el proyecto, ya venía de antes).
 - Comentarios imprecisos sobre el orden de rutas en `api/v1/ventas.py` y `api/v1/clientes.py:31`.
 - Asignar una promoción general a un cliente (ficha del cliente) la vuelve exclusiva para todos sin avisar: pedir `confirmar()` antes y mostrar "Exclusiva" en el listado de promociones.
