@@ -97,7 +97,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
   (`services/descuentos.py::REDONDEO_DESCUENTO`), no al `redondeo` configurado,
   que sigue valiendo solo para los precios de lista. Decisión 13 del plan.
 - `medios_pago.editar_plan` / `cambiar_estado_plan` no validan `medio.soporta_cuotas` (sin efecto en dinero: `planes_disponibles` devuelve [] y `registrar_pagos` rechaza).
-- `schemas/clientes.py`: el fallback de `EmailStr` con try/except es código muerto; borrarlo cuando se toque el archivo.
 - Faltan tests de `editar_plan` y del estado de un plan, de las auditorías de medios de pago, del email del cliente, de los filtros de `listar_clientes` y de los límites de `/clientes/buscar`.
 - `test_clientes.py`: el filtro por localidad tiene una aserción débil (`total >= 1`); pasarla a `== 1` y verificar el nombre.
 - `test_productos_alcanzados_solo_medio_de_pago_es_none` tiene mal el nombre (el alcance también tiene "todos los productos").

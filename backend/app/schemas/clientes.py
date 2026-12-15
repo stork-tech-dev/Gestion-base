@@ -1,26 +1,11 @@
-"""Esquemas de clientes (sesión 06). El email es opcional: se valida con
-EmailStr si `email-validator` está instalado (está en requirements.txt); si
-por algún motivo no lo está, se usa un patrón simple para no romper el alta."""
-import re
+"""Esquemas de clientes (sesión 06). El email es opcional y se valida con
+EmailStr (requiere `email-validator`, fijado en requirements.txt)."""
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.models import CondicionIva, TipoPromocion
-
-try:
-    from pydantic import EmailStr as _Email
-except ImportError:  # pragma: no cover - depende de si está instalado email-validator
-    _PATRON_EMAIL_SIMPLE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
-    def _validar_email_simple(valor: str) -> str:
-        if not _PATRON_EMAIL_SIMPLE.match(valor):
-            raise ValueError("Email inválido")
-        return valor
-
-    _Email = Annotated[str, AfterValidator(_validar_email_simple)]
 
 
 class ClienteDatos(BaseModel):
@@ -34,7 +19,7 @@ class ClienteDatos(BaseModel):
     codigo_postal: str | None = Field(default=None, max_length=10)
     localidad: str | None = Field(default=None, max_length=100)
     telefono: str | None = Field(default=None, max_length=30)
-    email: _Email | None = Field(default=None, max_length=150)
+    email: EmailStr | None = Field(default=None, max_length=150)
 
 
 class ClienteCrear(ClienteDatos):
