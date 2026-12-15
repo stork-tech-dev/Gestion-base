@@ -2,9 +2,17 @@ name: stork
 on:
   issues:
     types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue: { description: Número del issue con plan, required: true }
 
 concurrency:
-  group: ${{ contains(fromJSON('["dev","dev:sonnet"]'), github.event.label.name) && 'stork' || format('stork-otro-{0}', github.run_id) }}
+  # Cada plan tiene su cola: así una tarea suelta no cancela la parte que está esperando.
+  group: >-
+    ${{ github.event_name == 'workflow_dispatch' && format('stork-plan-{0}', github.event.inputs.issue)
+    || github.event.label.name == 'ok' && format('stork-plan-{0}', github.event.issue.number)
+    || contains(fromJSON('["dev","dev:sonnet","plan"]'), github.event.label.name) && 'stork'
+    || format('stork-otro-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -15,6 +23,6 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-      actions: read
+      actions: write
     secrets:
       claude_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
