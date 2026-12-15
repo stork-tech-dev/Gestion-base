@@ -75,6 +75,44 @@ def test_logout_revoca_y_no_se_puede_renovar(client, crear_usuario, db):
     assert r.status_code == 401
 
 
+def test_login_revoca_la_sesion_anterior_del_navegador(client, crear_usuario, db):
+    crear_usuario(username="eva", password="Clave1234")
+    primero = _login(client, "eva", "Clave1234").json()
+    segundo = _login(client, "eva", "Clave1234").json()  # mismo cliente = mismo navegador
+    assert segundo["refresh_token"] != primero["refresh_token"]
+    # la sesión nueva (la de la cookie) sigue viva; va primero porque un refresh
+    # fallido borra las cookies del navegador (y acá son las mismas del cliente)
+    assert client.post("/api/v1/auth/refresh").status_code == 200
+    # el refresh y el access de la sesión anterior ya no sirven
+    r = client.post("/api/v1/auth/refresh", json={"refresh_token": primero["refresh_token"]})
+    assert r.status_code == 401
+    r = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {primero['access_token']}"})
+    assert r.status_code == 401
+
+
+def test_login_con_cookie_basura_igual_ingresa(client, crear_usuario):
+    crear_usuario(username="fer", password="Clave1234")
+    client.cookies.set("refresh_token", "basura")
+    assert _login(client, "fer", "Clave1234").status_code == 200
+
+
+def test_login_fallido_no_revoca_la_sesion_anterior(client, crear_usuario):
+    crear_usuario(username="fede", password="Clave1234")
+    viejo = _login(client, "fede", "Clave1234").json()
+    assert _login(client, "fede", "mala").status_code == 401
+    r = client.post("/api/v1/auth/refresh", json={"refresh_token": viejo["refresh_token"]})
+    assert r.status_code == 200
+
+
+def test_login_desde_otro_navegador_no_revoca_la_sesion_ajena(client, crear_usuario):
+    crear_usuario(username="gon", password="Clave1234")
+    ajena = _login(client, "gon", "Clave1234").json()
+    client.cookies.clear()  # otro navegador: sin cookies previas
+    assert _login(client, "gon", "Clave1234").status_code == 200
+    r = client.post("/api/v1/auth/refresh", json={"refresh_token": ajena["refresh_token"]})
+    assert r.status_code == 200
+
+
 def test_forgot_password_siempre_responde_lo_mismo(client, crear_usuario, monkeypatch):
     enviados = []
     monkeypatch.setattr(auth_router, "enviar_reset_password", lambda e, n, t: enviados.append(t) or True)
