@@ -54,7 +54,7 @@ controla el cliente) al registrar la IP en la auditoría: `0` = conexión
 directa / docker compose local (default); `1` = detrás de un proxy propio
 como Railway o un nginx propio.
 
-## Tests
+## Cómo correr los tests
 Para correr todos los tests (JavaScript y Python) de una vez, desde la raíz del
 proyecto, con un PostgreSQL descartable en Docker (necesita Docker):
 ```bash
@@ -73,6 +73,8 @@ el host, con Node 22+, sin dependencias):
 ```bash
 node --test backend/tests_js/
 ```
+
+Los tests de JavaScript incluyen uno que verifica que esta sección exista en el README, para que nadie la renombre sin querer.
 
 ## Datos de demo (solo desarrollo)
 ```bash
