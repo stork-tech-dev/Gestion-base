@@ -136,3 +136,4 @@ cambiarla al ingresar).
 
 ## Prueba del panel
 Probado el 2026-12-17.
+Línea agregada desde Telegram el 2026-12-17.
