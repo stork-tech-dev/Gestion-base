@@ -69,3 +69,5 @@ los gráficos de reportes y las mejoras de venta y productos.
 Ver `docs/pendientes.md` → "Antes de la primera instalación real de un
 cliente" (rol de base de datos separado, compose de producción, pin de los CDN,
 entre otros).
+
+Segunda prueba de ficha, ya editada
