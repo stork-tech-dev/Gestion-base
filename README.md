@@ -136,3 +136,4 @@ cambiarla al ingresar).
 
 ## Prueba del panel
 Probado el 2026-12-17.
+Tarea «readme 02» creada desde el panel.
