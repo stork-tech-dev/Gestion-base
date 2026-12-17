@@ -19,7 +19,7 @@ concurrency:
 jobs:
   motor:
     uses: stork-tech-dev/stork-agents/.github/workflows/motor.yml@main
-    with: { max_por_dia: 10 }
+    with: { max_por_dia: 30 }
     permissions:
       contents: write
       pull-requests: write
