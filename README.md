@@ -133,3 +133,6 @@ cambiarla al ingresar).
   momento en que conviene resolverlas (incluye lo que falta antes de instalar
   el primer cliente real).
 - `CHANGELOG.md`: qué entró en cada versión.
+
+## Prueba del panel
+Probado el 2026-12-17.
