@@ -140,3 +140,4 @@ Tarea «readme 02» creada desde el panel.
 Línea agregada desde Telegram el 2026-12-17.
 Probado el riesgo bajo el 2026-12-17.
 Probado con ficha el 2026-12-17.
+Probada la fusión automática el 2026-12-17.
