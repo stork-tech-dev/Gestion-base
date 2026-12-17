@@ -1,0 +1,1 @@
+CREATE TABLE prueba_riesgo (id INTEGER PRIMARY KEY);
