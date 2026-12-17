@@ -13,15 +13,15 @@ const RUTA_README = new URL('../../README.md', import.meta.url);
 
 const TEXTO_README = readFileSync(RUTA_README, 'utf8');
 
-test('el README tiene el encabezado ## Cómo correr los tests', () => {
-  // Encabezado de nivel 2 exacto, en su propia línea.
-  assert.match(TEXTO_README, /^## Cómo correr los tests\s*$/m);
+test('el README tiene el encabezado ## **CÓMO CORRER LOS TESTS**', () => {
+  // Encabezado de nivel 2 exacto (en mayúsculas y negrita), en su propia línea.
+  assert.match(TEXTO_README, /^## \*\*CÓMO CORRER LOS TESTS\*\*\s*$/m);
 });
 
 test('la sección de tests menciona los comandos reales', () => {
   // Desde el encabezado hasta el siguiente "## " (o el fin del archivo).
-  const inicio = TEXTO_README.search(/^## Cómo correr los tests\s*$/m);
-  assert.notEqual(inicio, -1, 'falta el encabezado ## Cómo correr los tests');
+  const inicio = TEXTO_README.search(/^## \*\*CÓMO CORRER LOS TESTS\*\*\s*$/m);
+  assert.notEqual(inicio, -1, 'falta el encabezado ## **CÓMO CORRER LOS TESTS**');
   const resto = TEXTO_README.slice(inicio);
   const siguiente = resto.indexOf('\n## ', 1);
   const seccion = siguiente === -1 ? resto : resto.slice(0, siguiente);
