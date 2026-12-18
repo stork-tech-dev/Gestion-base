@@ -37,6 +37,8 @@ docker compose up --build
 Al arrancar, el backend aplica las migraciones (`alembic upgrade head`) y el
 seed idempotente (`migrations/seed.sql`).
 
+Para detener los contenedores sin borrar la base ni los archivos subidos, desde la misma carpeta: `docker compose down`.
+
 - App: http://localhost:8000
 - Swagger: http://localhost:8000/docs (oculto con `APP_ENV=production`)
 - Healthchecks: `/api/v1/health` y `/api/v1/health/db`
