@@ -125,6 +125,19 @@ El enlace del mail vence en 30 minutos y sirve una sola vez. Sin SMTP, el Admin
 puede asignar una contraseña nueva editando al usuario (queda obligado a
 cambiarla al ingresar).
 
+## **SEGURIDAD**
+El acceso usa JWT: el access token dura 30 minutos y el refresh token renueva la
+sesión con una ventana de inactividad y un tope de 7 días; cerrar sesión la
+revoca. Los permisos se asignan por rol (Admin, Supervisor, Vendedor o
+personalizado) y se validan en cada pantalla y acción. Las contraseñas iniciales
+se cambian en el primer ingreso, y el enlace de recuperación vence a los 30
+minutos y deja de servir apenas se usa. Toda acción sensible queda en la tabla
+`auditoria`, protegida por triggers que bloquean UPDATE, DELETE y TRUNCATE a
+nivel de base de datos; la IP se toma de `X-Forwarded-For` solo si
+`PROXIES_DE_CONFIANZA` indica proxies propios. La base se publica solo en
+loopback, Swagger se oculta con `APP_ENV=production` y cada cliente usa su
+propio `JWT_SECRET`.
+
 ## **DOCUMENTACIÓN**
 - `CLAUDE.md`: decisiones de producto, principios de arquitectura y design system.
 - `modulos/`: spec de cada módulo (01 infraestructura → 09 reportes).
