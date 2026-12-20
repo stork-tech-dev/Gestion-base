@@ -48,6 +48,10 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt(settings.BCRYPT_ROUNDS)).decode("ascii")
 
 
+# Nunca se compara la contraseña en texto plano contra nada guardado: la base solo
+# tiene el hash bcrypt (con sal propia). `bcrypt.checkpw` vuelve a hashear la
+# contraseña tipeada con la sal y el costo del hash guardado, y dice si coinciden.
+# Un hash mal formado (ValueError) se trata como "no coincide".
 def verificar_password(password: str, password_hash: str) -> bool:
     try:
         return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("ascii"))
@@ -214,6 +218,15 @@ def autenticar_usuario(db, username: str, password: str, ip: str | None) -> Usua
     El llamador debe hacer commit aunque falle (para conservar el registro)."""
     username = (username or "").strip().lower()
     usuario = db.scalar(select(Usuario).where(Usuario.username == username))
+    # La contraseña se compara con `verificar_password` (bcrypt contra el hash
+    # guardado) solo si el usuario existe y el login no está bloqueado (el bloqueo
+    # se chequea primero, por username). Esa comparación va antes que los chequeos
+    # de `activo`, así que un usuario o rol inactivo también paga bcrypt.
+    # Cuando no hay usuario o el login está bloqueado, se compara contra
+    # `_HASH_SENUELO` (hash fijo generado al importar el módulo): el resultado se
+    # descarta y solo sirve para pagar el costo de bcrypt y que el tiempo de
+    # respuesta no delate el caso. Un usuario bloqueado nunca se compara contra su
+    # hash real.
     if _fallos_recientes(db, username) >= INTENTOS_MAXIMOS:
         # Se paga igual el costo de bcrypt: el tiempo no revela el bloqueo.
         verificar_password(password, _HASH_SENUELO)
