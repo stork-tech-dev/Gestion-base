@@ -247,3 +247,59 @@ def test_username_invalido_se_audita_como_invalido(db):
     with pytest.raises(auth.CredencialesInvalidas):
         auth.autenticar_usuario(db, "Juan Pérez; DROP", "x", None)
     assert _ultima_auditoria(db, "auth.login_fallido").estado_nuevo["username"] == "(inválido)"
+
+
+# ---------- La contraseña se verifica siempre con bcrypt, nunca con == ----------
+def _espiar_checkpw(monkeypatch):
+    """Envuelve bcrypt.checkpw para contar los hashes contra los que se verificó."""
+    llamadas = []
+    original = auth.bcrypt.checkpw
+
+    def espia(password, hashed):
+        llamadas.append(hashed.decode("ascii"))
+        return original(password, hashed)
+
+    monkeypatch.setattr(auth.bcrypt, "checkpw", espia)
+    return llamadas
+
+
+def test_login_verifica_con_bcrypt_contra_el_hash_guardado(db, crear_usuario, monkeypatch):
+    usuario = crear_usuario(username="bcrypt1", password="Clave1234")
+    llamadas = _espiar_checkpw(monkeypatch)
+    assert auth.autenticar_usuario(db, "bcrypt1", "Clave1234", None) is usuario
+    assert llamadas == [usuario.password_hash]
+    with pytest.raises(auth.CredencialesInvalidas):
+        auth.autenticar_usuario(db, "bcrypt1", "Clave12345", None)
+
+
+def test_el_hash_guardado_no_sirve_como_contrasena(db, crear_usuario):
+    # Si el login comparara con ==, tipear el hash guardado dejaría entrar.
+    usuario = crear_usuario(username="bcrypt2", password="Clave1234")
+    with pytest.raises(auth.CredencialesInvalidas):
+        auth.autenticar_usuario(db, "bcrypt2", usuario.password_hash, None)
+
+
+def test_password_hash_es_bcrypt_y_nunca_texto_plano(db, crear_usuario):
+    usuario = crear_usuario(username="bcrypt3", password="Clave1234")
+    assert usuario.password_hash.startswith("$2b$") and "Clave1234" not in usuario.password_hash
+    auth.cambiar_password(db, usuario, "Nueva98765", autor_id=None, ip=None, debe_cambiarla=False)
+    assert usuario.password_hash.startswith("$2b$") and "Nueva98765" not in usuario.password_hash
+    assert auth.verificar_password("Nueva98765", usuario.password_hash)
+    # Cada hash lleva su propia sal: la misma clave no da el mismo hash.
+    assert auth.hash_password("Nueva98765") != auth.hash_password("Nueva98765")
+
+
+@pytest.mark.parametrize("caso", ["inexistente", "bloqueado"])
+def test_login_sin_hash_real_paga_igual_el_costo_de_bcrypt(db, crear_usuario, monkeypatch, caso):
+    usuario = crear_usuario(username="bcrypt4", password="Clave1234")
+    if caso == "bloqueado":
+        for _ in range(auth.INTENTOS_MAXIMOS):
+            with pytest.raises(auth.CredencialesInvalidas):
+                auth.autenticar_usuario(db, "bcrypt4", "mala", None)
+    username = "nadie.bcrypt" if caso == "inexistente" else "bcrypt4"
+    llamadas = _espiar_checkpw(monkeypatch)
+    with pytest.raises(auth.CredencialesInvalidas) as error:
+        auth.autenticar_usuario(db, username, "Clave1234", None)
+    assert error.value.mensaje == "Usuario o contraseña incorrectos"
+    # Se verificó una vez, contra el señuelo y nunca contra el hash real.
+    assert llamadas == [auth._HASH_SENUELO] and usuario.password_hash not in llamadas
