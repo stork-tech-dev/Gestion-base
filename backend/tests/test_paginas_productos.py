@@ -81,3 +81,33 @@ def test_listado_carga_fotos_producto_js_y_precio_manual(crear_usuario, iniciar_
     assert 'id="pf-precio"' in html
     # fotos_producto.js va ANTES que productos.js (usa window.fotosProducto).
     assert html.index("fotos_producto.js") < html.index("productos.js")
+
+
+# --- Total de productos junto al título ---------------------------------
+
+def test_listado_total_junto_al_titulo(crear_usuario, iniciar_sesion):
+    html = iniciar_sesion(crear_usuario("admin")).get("/productos").text
+    # C1: el texto del total lo arma Alpine con el `total` de la API.
+    assert 'x-text="textoTotal"' in html
+    # C5: el servidor no pinta ningún total: nada de "Sin productos" falso antes de cargar.
+    assert "Sin productos" not in html and "0 productos" not in html
+
+
+def test_total_alineado_con_titulo_desde_sm(crear_usuario, iniciar_sesion):
+    # C3: en mobile el total va apilado debajo del título; desde sm comparte la línea base.
+    html = iniciar_sesion(crear_usuario("admin")).get("/productos").text
+    assert "flex-col gap-1 sm:flex-row sm:items-baseline" in html
+
+
+def test_encabezado_total_es_opcional():
+    # C6: el total es un parámetro del macro `encabezado`; sin él, la salida no cambia.
+    from app.core.templates import templates
+
+    base = '{% from "components/encabezado.html" import encabezado %}'
+    sin_total = templates.env.from_string(base + '{% call encabezado("Ventas") %}{% endcall %}').render()
+    assert "textoTotal" not in sin_total and "aria-live" not in sin_total
+    assert '<h1 class="text-titulo font-bold text-texto-header">Ventas</h1>' in sin_total
+    con_total = templates.env.from_string(
+        base + '{% call encabezado("Productos", contador="textoTotal") %}{% endcall %}'
+    ).render()
+    assert 'x-text="textoTotal"' in con_total and "<h1" in con_total

@@ -1,10 +1,20 @@
 {% from "components/botones.html" import volver %}
-{# Título de página + "volver" opcional + acciones a la derecha (call-block). #}
-{% macro encabezado(titulo, volver_url=None, volver_texto="Volver") -%}
+{# Título de página + "volver" opcional + acciones a la derecha (call-block).
+   `contador`: expresión Alpine con el texto de un total (p. ej. "textoTotal"),
+   mostrado junto al título; vacío = no se muestra. Sin `contador` la salida es
+   la de siempre. #}
+{% macro encabezado(titulo, volver_url=None, volver_texto="Volver", contador=None) -%}
 <header class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
   <div class="min-w-0">
     {% if volver_url %}{{ volver(volver_url, volver_texto) }}{% endif %}
+    {% if contador %}
+    <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
+      <h1 class="text-titulo font-bold text-texto-header">{{ titulo }}</h1>
+      <p class="text-base text-texto-muted" aria-live="polite" x-show="{{ contador }}" x-cloak x-text="{{ contador }}"></p>
+    </div>
+    {% else %}
     <h1 class="text-titulo font-bold text-texto-header">{{ titulo }}</h1>
+    {% endif %}
   </div>
   {% if caller is defined %}<div class="flex flex-wrap items-center gap-2">{{ caller() }}</div>{% endif %}
 </header>

@@ -21,7 +21,7 @@
 {% block titulo %}Productos · {{ APP_NAME }}{% endblock %}
 {% block contenido %}
 <div x-data="productosListado({ puedeEditar: {{ puede_editar|js }}, temporadas: {{ temporadas|js }} })">
-  {% call encabezado("Productos") %}
+  {% call encabezado("Productos", contador="textoTotal") %}
     <a href="/categorias" class="boton boton-secundario">Categorías</a>
     {% if puede_crear %}
     <button type="button" class="boton boton-acento" @click="$dispatch('abrir-producto-form', { producto: null })">{{ icono("mas", "w-4 h-4") }}<span>Crear nuevo</span></button>
