@@ -8,7 +8,8 @@ cd "$(dirname "$0")/../.."
 docker run --rm --network none -v "$PWD:/repo:ro" -w /repo node:22-slim \
   node --test backend/tests_js/
 
-docker network inspect stork-net >/dev/null 2>&1 || docker network create stork-net >/dev/null
+# Red interna: pytest ejecuta código del agente y no tiene que poder salir a internet. La base no la necesita.
+docker network inspect stork-net >/dev/null 2>&1 || docker network create --internal stork-net >/dev/null
 docker start stork-pg >/dev/null 2>&1 || docker run -d --name stork-pg --network stork-net \
   -e POSTGRES_USER=gestion -e POSTGRES_PASSWORD=gestion -e POSTGRES_DB=gestion \
   postgres:15 >/dev/null
