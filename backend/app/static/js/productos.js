@@ -19,11 +19,16 @@
 
   // Texto del total junto al título. Vacío mientras carga o antes de la primera
   // respuesta (así no aparece un «Sin productos» falso).
-  function textoTotalProductos({ total, cargando, cargado }) {
+  // `activos` viene de la API; si no llega, se muestra solo el total.
+  function textoTotalProductos({ total, activos, cargando, cargado }) {
     if (cargando || !cargado) return '';
     const n = Number(total) || 0;
     if (n === 0) return 'Sin productos';
-    return n === 1 ? '1 producto' : `${n} productos`;
+    const base = n === 1 ? '1 producto' : `${n} productos`;
+    if (activos === undefined || activos === null) return base;
+    const a = Number(activos) || 0;
+    if (a === 0) return `${base} (ninguno activo)`;
+    return `${base} (${a === 1 ? '1 activo' : `${a} activos`})`;
   }
 
   // `temporadas`: [[valor, texto]] (TEMPORADAS de pages.py, única definición).
@@ -37,6 +42,7 @@
       filtros: filtrosVacios(),
       filas: [],
       total: 0,
+      activos: null,  // activos entre los productos encontrados (de la API)
       cargado: false,  // hay al menos una respuesta del listado
       pagina: 1,
       tamano: 10,
@@ -84,7 +90,7 @@
 
       // Total junto al título: sale del `total` de la API (no se recalcula acá).
       get textoTotal() {
-        return textoTotalProductos({ total: this.total, cargando: this.cargando, cargado: this.cargado });
+        return textoTotalProductos({ total: this.total, activos: this.activos, cargando: this.cargando, cargado: this.cargado });
       },
 
       // Lista plana del árbol (todos los niveles), con el camino completo como texto.
@@ -118,6 +124,7 @@
           if (respuesta === undefined) return;  // llegó un pedido más nuevo
           this.filas = respuesta.resultados;
           this.total = respuesta.total;
+          this.activos = respuesta.activos;
           this.cargado = true;
           this.cargando = false;
         } catch (e) {

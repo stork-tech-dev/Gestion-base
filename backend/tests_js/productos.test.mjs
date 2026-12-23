@@ -369,3 +369,38 @@ test('C5: no muestra total antes de la primera respuesta ni mientras recarga', a
   await recarga;
   assert.equal(c.textoTotal, '7 productos');
 });
+
+// C4: total con activos.
+test('C4: textoTotalProductos: 25 con 20 activos → "25 productos (20 activos)"', () => {
+  const { window } = cargarComponente();
+  assert.equal(window.productosUtil.textoTotalProductos({ total: 25, activos: 20, cargando: false, cargado: true }),
+    '25 productos (20 activos)');
+});
+
+// C5: ninguno activo y singular.
+test('C5: «ninguno activo» con activos 0 y singular con un activo', () => {
+  const { textoTotalProductos } = cargarComponente().window.productosUtil;
+  assert.equal(textoTotalProductos({ total: 3, activos: 0, cargando: false, cargado: true }), '3 productos (ninguno activo)');
+  assert.equal(textoTotalProductos({ total: 1, activos: 1, cargando: false, cargado: true }), '1 producto (1 activo)');
+});
+
+// C6: se mantienen «Sin productos» y el texto vacío.
+test('C6: «Sin productos» con total 0 y vacío mientras carga o antes de la respuesta', () => {
+  const { textoTotalProductos } = cargarComponente().window.productosUtil;
+  assert.equal(textoTotalProductos({ total: 0, activos: 0, cargando: false, cargado: true }), 'Sin productos');
+  assert.equal(textoTotalProductos({ total: 5, activos: 2, cargando: true, cargado: true }), '');
+  assert.equal(textoTotalProductos({ total: 5, activos: 2, cargando: false, cargado: false }), '');
+});
+
+// C7: el componente guarda `activos` de la API (no cuenta las filas de la página).
+test('C7: el componente toma `activos` de la respuesta y no lo recalcula con las filas', async () => {
+  const { window } = cargarComponente();
+  const c = crear(window);
+  window.pedir = async () => ({ ...respuesta(25, 10), activos: 20 });
+  await c.cargar(1);
+  assert.equal(c.activos, 20);
+  assert.equal(c.textoTotal, '25 productos (20 activos)');
+  window.pedir = async () => ({ ...respuesta(4, 4), activos: 0 });
+  await c.cargar(1);
+  assert.equal(c.textoTotal, '4 productos (ninguno activo)');
+});

@@ -18,5 +18,12 @@ class RespuestaPaginada(BaseModel, Generic[T]):
     resultados: list[T]
 
 
+class RespuestaPaginadaProductos(RespuestaPaginada[T], Generic[T]):
+    """Listado de productos: además del total, cuántos de ellos están activos
+    (mismos filtros que el listado, sin depender de la página)."""
+
+    activos: int
+
+
 class MensajeResponse(BaseModel):
     mensaje: str

@@ -335,11 +335,12 @@ def buscar_por_codigo(db, codigo: str) -> Producto:
     return producto
 
 
-def listar_productos(db, *, busqueda: str | None = None, categoria_id: int | None = None,
+def _condiciones_listado(db, *, busqueda: str | None = None, categoria_id: int | None = None,
                      proveedor_id: int | None = None, temporada: TemporadaProducto | None = None,
                      activo: bool | None = None, precio_desde: Decimal | None = None,
                      precio_hasta: Decimal | None = None, stock_cero: bool = False,
-                     pagina: int = 1, tamano: int = 10) -> tuple[list[Producto], int]:
+                     ) -> list:
+    """Condiciones WHERE del listado; las comparten el listado y el conteo de activos."""
     condiciones = []
     if busqueda and busqueda.strip():
         condiciones.append(or_(condiciones_codigo(busqueda), filtro_texto(Producto.sku_proveedor, busqueda),
@@ -359,6 +360,17 @@ def listar_productos(db, *, busqueda: str | None = None, categoria_id: int | Non
     if stock_cero:
         condiciones.append(Producto.stock <= 0)
         condiciones.append(Producto.stock_infinito.is_(False))
+    return condiciones
+
+
+def contar_activos(db, **filtros) -> int:
+    """Productos activos que cumplen los mismos filtros que `listar_productos`."""
+    condiciones = _condiciones_listado(db, **filtros)
+    return db.scalar(select(func.count()).select_from(Producto).where(*condiciones, Producto.activo.is_(True)))
+
+
+def listar_productos(db, *, pagina: int = 1, tamano: int = 10, **filtros) -> tuple[list[Producto], int]:
+    condiciones = _condiciones_listado(db, **filtros)
     pagina, tamano = paginar(pagina, tamano, TAMANO_MAXIMO)
     total = db.scalar(select(func.count()).select_from(Producto).where(*condiciones))
     productos = db.scalars(
