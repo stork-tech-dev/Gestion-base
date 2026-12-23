@@ -291,3 +291,40 @@ def test_listado_pagina_dos_sin_duplicar(client, crear_usuario, headers_de, db):
     ids_dos = [p["id"] for p in dos["resultados"]]
     assert uno["total"] == dos["total"] == 20 and len(ids_uno) == len(ids_dos) == 10
     assert set(ids_uno).isdisjoint(ids_dos) and set(ids_uno) | set(ids_dos) == creados
+
+
+def _listado_con_inactivos(client, h, db):
+    """3 activos y 2 inactivos con la misma búsqueda; devuelve (hoja, prov)."""
+    hoja, prov = _base(client, h, db)
+    ids = [_alta(client, h, hoja, prov, descripcion=f"Conteo {i}").json()["id"] for i in range(5)]
+    for pid in ids[:2]:
+        client.patch(f"{URL}/{pid}/estado", json={"activo": False}, headers=h)
+    return hoja, prov
+
+
+# C1 + C2: `activos` cuenta solo los activos con los mismos filtros; no depende de la página.
+def test_listado_devuelve_activos_con_los_mismos_filtros(client, crear_usuario, headers_de, db):
+    h = headers_de(crear_usuario("admin"))
+    hoja, prov = _listado_con_inactivos(client, h, db)
+    base = {"busqueda": "conteo", "tamano": 2}
+    for pagina in (1, 2, 3):
+        r = client.get(URL, params={**base, "pagina": pagina}, headers=h).json()
+        assert r["total"] == 5 and r["activos"] == 3
+    # El resto de los filtros también acotan el conteo.
+    r = client.get(URL, params={"busqueda": "conteo", "proveedor_id": prov["id"], "categoria_id": hoja["id"]},
+                   headers=h).json()
+    assert (r["total"], r["activos"]) == (5, 3)
+    r = client.get(URL, params={"busqueda": "no existe"}, headers=h).json()
+    assert (r["total"], r["activos"]) == (0, 0)
+    r = client.get(URL, params={"busqueda": "conteo", "stock_cero": "true"}, headers=h).json()
+    assert r["activos"] <= r["total"]
+
+
+# C3: activo=true → activos == total; activo=false → 0.
+def test_listado_activos_con_filtro_activo(client, crear_usuario, headers_de, db):
+    h = headers_de(crear_usuario("admin"))
+    _listado_con_inactivos(client, h, db)
+    r = client.get(URL, params={"busqueda": "conteo", "activo": "true"}, headers=h).json()
+    assert r["total"] == r["activos"] == 3
+    r = client.get(URL, params={"busqueda": "conteo", "activo": "false"}, headers=h).json()
+    assert r["total"] == 2 and r["activos"] == 0

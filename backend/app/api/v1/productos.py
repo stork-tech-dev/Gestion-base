@@ -13,7 +13,7 @@ from app.core.seguridad import requiere_permiso
 from app.core.utils import ip_de_request
 from app.models import TemporadaProducto, Usuario
 from app.reports.etiquetas_pdf import generar_etiquetas
-from app.schemas.comunes import PAGINA_MAXIMA, RespuestaPaginada
+from app.schemas.comunes import PAGINA_MAXIMA, RespuestaPaginada, RespuestaPaginadaProductos
 from app.schemas.productos import (
     FotoResponse,
     PedidoEtiquetas,
@@ -44,18 +44,18 @@ puede_editar = requiere_permiso(Modulo.PRODUCTOS, "editar")
 PRECIO_MAXIMO = 100_000_000   # NUMERIC(10, 2), igual que el costo
 
 
-@router.get("", response_model=RespuestaPaginada[ProductoResponse])
+@router.get("", response_model=RespuestaPaginadaProductos[ProductoResponse])
 def listar(busqueda: str | None = None, categoria_id: int | None = None, proveedor_id: int | None = None,
            temporada: TemporadaProducto | None = None, activo: bool | None = None,
            precio_desde: Decimal | None = Query(None, ge=0, lt=PRECIO_MAXIMO),
            precio_hasta: Decimal | None = Query(None, ge=0, lt=PRECIO_MAXIMO), stock_cero: bool = False,
            pagina: int = Query(1, ge=1, le=PAGINA_MAXIMA), tamano: int = Query(10, ge=1, le=TAMANO_MAXIMO),
            db: Session = Depends(get_db), _: Usuario = Depends(puede_ver)):
-    items, total = servicio.listar_productos(db, busqueda=busqueda, categoria_id=categoria_id,
-                                              proveedor_id=proveedor_id, temporada=temporada, activo=activo,
-                                              precio_desde=precio_desde, precio_hasta=precio_hasta,
-                                              stock_cero=stock_cero, pagina=pagina, tamano=tamano)
-    return RespuestaPaginada(total=total, pagina=pagina, tamano=tamano, resultados=servicio.a_respuesta(db, items))
+    filtros = dict(busqueda=busqueda, categoria_id=categoria_id, proveedor_id=proveedor_id, temporada=temporada,
+                   activo=activo, precio_desde=precio_desde, precio_hasta=precio_hasta, stock_cero=stock_cero)
+    items, total = servicio.listar_productos(db, pagina=pagina, tamano=tamano, **filtros)
+    return RespuestaPaginadaProductos(total=total, activos=servicio.contar_activos(db, **filtros), pagina=pagina,
+                                      tamano=tamano, resultados=servicio.a_respuesta(db, items))
 
 
 @router.get("/proveedores", response_model=list[ProveedorParaProducto])
