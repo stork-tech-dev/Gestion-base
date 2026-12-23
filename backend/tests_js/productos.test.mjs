@@ -294,3 +294,78 @@ test('webcamCapture: sin `vigilar` no registra ningún $watch', () => {
   const { window } = cargarComponente();
   assert.equal(camara(window).vigilancias.length, 0);
 });
+
+// --- Total de productos junto al título ---------------------------------
+
+const respuesta = (total, filas = 0) => ({
+  resultados: Array.from({ length: filas }, (_, i) => ({ id: i + 1 })),
+  total,
+});
+
+// C1: el texto del total y su plural (pura, sin componente).
+test('C1: textoTotalProductos: 25 → "25 productos"; 1 → "1 producto" (sin plural)', () => {
+  const { window } = cargarComponente();
+  const { textoTotalProductos } = window.productosUtil;
+  assert.equal(textoTotalProductos({ total: 25, cargando: false, cargado: true }), '25 productos');
+  assert.equal(textoTotalProductos({ total: 1, cargando: false, cargado: true }), '1 producto');
+});
+
+// C2: con cero productos dice «Sin productos», nunca «0 productos».
+test('C2: textoTotalProductos: 0 → "Sin productos"', () => {
+  const { window } = cargarComponente();
+  const texto = window.productosUtil.textoTotalProductos({ total: 0, cargando: false, cargado: true });
+  assert.equal(texto, 'Sin productos');
+  assert.notEqual(texto, '0 productos');
+});
+
+// C1 + C2 sobre el componente: el total sale del `total` de la respuesta de la API.
+test('C1/C2: el componente muestra el total de la API (25 y luego "Sin productos")', async () => {
+  const { window } = cargarComponente();
+  const c = crear(window);
+  window.pedir = async () => respuesta(25, 10);
+  await c.cargar(1);
+  assert.equal(c.textoTotal, '25 productos');
+  window.pedir = async () => respuesta(0);
+  await c.cargar(1);
+  assert.equal(c.textoTotal, 'Sin productos');
+});
+
+// C4: el total se actualiza al cambiar filtros o paginar, y viene de la API
+// (no se recalcula en el frontend a partir de `resultados`).
+test('C4: el total se actualiza al filtrar y al paginar, tomado del `total` de la API', async () => {
+  const { window } = cargarComponente();
+  const c = crear(window);
+  const pedidos = [];
+  window.pedir = async (url) => {
+    pedidos.push(url);
+    return url.includes('busqueda=') ? respuesta(3, 3) : respuesta(25, 10);
+  };
+  await c.cargar(1);
+  assert.equal(c.textoTotal, '25 productos');  // 10 filas en pantalla, total 25 de la API
+  c.filtros.busqueda = 'remera';
+  await c.cargar(1);
+  assert.equal(c.textoTotal, '3 productos');
+  assert.match(pedidos.at(-1), /busqueda=remera/);  // el filtro se resuelve en el backend
+  window.pedir = async (url) => { pedidos.push(url); return respuesta(3, 0); };
+  await c.cargar(2);  // paginar
+  assert.match(pedidos.at(-1), /pagina=2/);
+  assert.equal(c.textoTotal, '3 productos');
+});
+
+// C5: mientras la lista carga no se muestra un «Sin productos» falso.
+test('C5: no muestra total antes de la primera respuesta ni mientras recarga', async () => {
+  const { window } = cargarComponente();
+  const { pedir, pendientes } = pedirDiferido();
+  window.pedir = pedir;
+  const c = crear(window);
+  const primera = c.cargar(1);
+  assert.equal(c.textoTotal, '', 'antes de la primera respuesta no hay texto');
+  pendientes[0].resolver(respuesta(0));
+  await primera;
+  assert.equal(c.textoTotal, 'Sin productos');
+  const recarga = c.cargar(1);  // recarga con el total anterior en 0
+  assert.equal(c.textoTotal, '', 'mientras recarga no se muestra "Sin productos" viejo');
+  pendientes[1].resolver(respuesta(7, 7));
+  await recarga;
+  assert.equal(c.textoTotal, '7 productos');
+});
