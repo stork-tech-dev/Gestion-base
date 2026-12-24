@@ -56,8 +56,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
   tokens.
 - `formatearNumero` redondea si llegan más de 2 decimales (hoy la API
   siempre manda 2).
-- `mkdir(UPLOADS_DIR)` se ejecuta al importar `main.py` (falla fuera de
-  Docker si `/uploads` no se puede escribir).
 
 ## Módulo 04: pendientes
 - Decidir si el Vendedor (quien no edita productos) debe ver costo y margen:
