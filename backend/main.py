@@ -1,5 +1,6 @@
 """Punto de entrada de la aplicación FastAPI."""
 import importlib
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -15,12 +16,21 @@ from app.middleware.auth_refresh_middleware import AuthRefreshMiddleware
 from config import settings
 
 BASE_DIR = Path(__file__).resolve().parent
+log = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     # Registra todos los modelos en el metadata de SQLAlchemy.
     importlib.import_module("app.models")
+    # Carpeta de archivos subidos (volumen persistente en Docker). Se crea acá y
+    # no al importar el módulo: si no se puede crear, el arranque lo registra y
+    # sigue (las fotos fallarán al guardarse, no la app entera al iniciar).
+    carpeta_uploads = Path(settings.UPLOADS_DIR)
+    try:
+        carpeta_uploads.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        log.exception("No se pudo crear la carpeta de uploads %s", carpeta_uploads)
     yield
 
 
@@ -62,8 +72,12 @@ app.add_middleware(AuthRefreshMiddleware)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "app" / "static"), name="static")
 
 # Archivos subidos: volumen persistente, fuera del código y del contenedor.
-Path(settings.UPLOADS_DIR).mkdir(parents=True, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.UPLOADS_DIR), name="uploads")
+# check_dir=False: la carpeta la crea el lifespan, no hace falta que exista al importar.
+app.mount(
+    "/uploads",
+    StaticFiles(directory=settings.UPLOADS_DIR, check_dir=False),
+    name="uploads",
+)
 
 # La API tiene prioridad: las páginas HTML se montan al final.
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
