@@ -228,9 +228,58 @@
     return errores;
   };
 
+  // ---------- Foco atrapado en modales ----------
+  // Lógica pura (sin DOM): dado el listado de enfocables del modal, el
+  // elemento con foco y si se apretó Shift, devuelve el elemento al que hay
+  // que mover el foco, o null si el navegador puede seguir su curso normal.
+  window.destinoTab = function (enfocables, actual, shift) {
+    if (!enfocables.length) return null;
+    const primero = enfocables[0];
+    const ultimo = enfocables[enfocables.length - 1];
+    const indice = enfocables.indexOf(actual);
+    if (indice === -1) return shift ? ultimo : primero; // el foco ya estaba fuera
+    if (shift && actual === primero) return ultimo;
+    if (!shift && actual === ultimo) return primero;
+    return null;
+  };
+
+  const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  function enfocablesDe(contenedor) {
+    return Array.from(contenedor.querySelectorAll(ENFOCABLES)).filter((e) => e.offsetParent !== null);
+  }
+  // Handler de @keydown.tab del modal: atrapa Tab / Shift+Tab dentro.
+  window.atraparTab = function (evento, contenedor) {
+    const destino = window.destinoTab(enfocablesDe(contenedor), document.activeElement, evento.shiftKey);
+    if (destino) { evento.preventDefault(); destino.focus(); }
+  };
+  // x-effect del modal: al abrir mueve el foco adentro (prefiere
+  // [data-foco-inicial], luego el primer campo, luego el primer enfocable) y
+  // recuerda quién lo abrió; al cerrar devuelve el foco a ese elemento.
+  window.focoModal = function (contenedor, abierto) {
+    if (abierto && !contenedor._abridor) {
+      contenedor._abridor = document.activeElement;
+      setTimeout(() => {
+        const lista = enfocablesDe(contenedor);
+        const inicial = lista.find((e) => e.matches('[data-foco-inicial]'))
+          || lista.find((e) => e.matches('input, select, textarea')) || lista[0];
+        if (inicial) inicial.focus();
+      }, 0);
+    } else if (!abierto && contenedor._abridor) {
+      const abridor = contenedor._abridor;
+      contenedor._abridor = null;
+      if (abridor && abridor.focus && abridor !== document.body) abridor.focus();
+    }
+  };
+
   // ---------- Combobox (select con búsqueda) ----------
-  window.combobox = function ({ fuente, texto = 'texto', valor = 'id' }) {
+  window.combobox = function ({ fuente, texto = 'texto', valor = 'id', idBase = 'combobox' }) {
     return {
+      idBase,
+      idLista: idBase + '-lista',
+      idOpcion(indice) { return `${idBase}-op-${indice}`; },
+      get opcionActiva() {
+        return this.abierto && this.filtradas.length ? this.idOpcion(this.activo) : null;
+      },
       seleccion: null,
       busqueda: '',
       abierto: false,
@@ -293,8 +342,7 @@
         this.peligro = !!d.peligro;
         this.resolver = d.resolver;
         this.abierto = true;
-        this.$nextTick(() => this.$refs.confirmar && this.$refs.confirmar.focus());
-      },
+              },
       responder(valor) {
         this.abierto = false;
         if (this.resolver) this.resolver(valor);

@@ -41,11 +41,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
 - Listados con `ultimaRespuesta()`, `erroresDeCampos()` y `confirmar()`.
 - Lógica de estado no trivial en JS: extraerla y testearla con `node --test`.
 
-## Antes de que los módulos 03 y 04 usen mucho los componentes
-- Accesibilidad del combobox (`aria-controls`, `aria-activedescendant`,
-  label del buscador), foco atrapado en los modales, `:focus-visible` en
-  las tarjetas de los hubs, y que el menú del usuario cierre con ESC.
-
 ## Cuando se toque el área
 - El árbol y los accesos de un usuario inactivo muestran sus permisos como
   vigentes (la barrera real igual lo bloquea).

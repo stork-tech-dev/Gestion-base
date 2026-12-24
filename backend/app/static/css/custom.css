@@ -158,6 +158,8 @@ textarea.campo { padding-block: 0.5rem; }
   padding: 1.25rem;
 }
 .tarjeta-enlace { transition: box-shadow .15s, transform .15s; }
+.tarjeta-enlace:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.dark .tarjeta-enlace:focus-visible { outline-color: var(--color-accent); }
 .tarjeta-enlace:hover { box-shadow: 0 6px 20px rgb(0 0 0 / .08); transform: translateY(-1px); }
 
 /* ----- Tabla de listado ----- */
