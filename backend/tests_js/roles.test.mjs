@@ -90,3 +90,27 @@ test('total 0: queda en la página 1 sin pedidos de más', async () => {
   assert.equal(c.pagina, 1);
   assert.equal(c.total, 0);
 });
+
+// C3: filtrar() espera 400 ms antes de pedir; al dispararse vuelve a la página 1 y pide pagina=1.
+test('filtrar() tras la espera de 400 ms deja pagina en 1 y pide pagina=1', async () => {
+  const { c, urls } = crear([{ total: 3, resultados: [{ id: 1 }] }]);
+  c.pagina = 3;
+  c.filtros.nombre = 'dep';
+  c.filtrar();
+  assert.equal(urls.length, 0, 'no debe pedir antes de la espera');
+  await new Promise((resolver) => setTimeout(resolver, 450));
+  assert.equal(urls.length, 1);
+  assert.equal(parametros(urls[0]).get('pagina'), '1');
+  assert.equal(c.pagina, 1);
+});
+
+// C4: limpiarFiltros() vuelve a la página 1 y pide pagina=1 de inmediato.
+test('limpiarFiltros() deja pagina en 1 y pide pagina=1', async () => {
+  const { c, urls } = crear([{ total: 3, resultados: [{ id: 1 }] }]);
+  c.pagina = 2;
+  c.filtros = { nombre: 'x', tipo: 'sistema', estado: 'activos' };
+  await c.limpiarFiltros();
+  assert.equal(urls.length, 1);
+  assert.equal(parametros(urls[0]).get('pagina'), '1');
+  assert.equal(c.pagina, 1);
+});

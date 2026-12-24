@@ -129,3 +129,21 @@ def test_limites_de_paginacion(client, crear_usuario, headers_de):  # límites
     h = headers_de(crear_usuario("admin"))
     for params in ({"tamano": 0}, {"tamano": 101}, {"pagina": 0}):
         assert client.get(URL, params=params, headers=h).status_code == 422
+
+
+def test_listar_sin_parametros_usa_pagina_1_y_tamano_10(client, crear_usuario, headers_de):  # C5
+    h = headers_de(crear_usuario("admin"))
+    _crear(client, h, *[f"Defecto {i:02d}" for i in range(12)])  # hay más de 10: el tope se nota
+    cuerpo = client.get(URL, headers=h).json()
+    assert cuerpo["pagina"] == 1 and cuerpo["tamano"] == 10
+    assert cuerpo["total"] > 10
+    assert len(cuerpo["resultados"]) == 10
+
+
+def test_pagina_mas_alla_del_final_devuelve_vacio_con_el_total(client, crear_usuario, headers_de):  # C6
+    h = headers_de(crear_usuario("admin"))
+    total = _todos(client, h)["total"]
+    ultima_pagina = -(-total // 10)  # división hacia arriba: cantidad de páginas de tamaño 10
+    cuerpo = client.get(URL, params={"pagina": ultima_pagina + 1, "tamano": 10}, headers=h).json()
+    assert cuerpo["resultados"] == []
+    assert cuerpo["total"] == total and cuerpo["pagina"] == ultima_pagina + 1

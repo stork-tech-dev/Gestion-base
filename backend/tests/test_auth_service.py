@@ -313,6 +313,26 @@ def test_cuatro_fallos_y_clave_correcta_entra(db, crear_usuario):  # C5
     assert auth.autenticar_usuario(db, "fijo5", "Clave1234", None) is usuario
 
 
+def test_tres_fallos_viejos_mas_dos_recientes_no_bloquean(db, crear_usuario):  # C1 (mezcla viejos y recientes)
+    usuario = crear_usuario(username="mezcla1", password="Clave1234")
+    # Entre 15 y 30 min atrás: la consulta los trae, así que el conteo deslizante
+    # tiene que descartarlos. Sumados a los 2 recientes darían 5 si no se descartan.
+    _fallos_a(db, "mezcla1", [20, 19, 18])
+    _fallos_a(db, "mezcla1", [2, 1])
+    assert auth._bloqueado_hasta(db, "mezcla1") is None
+    assert auth.autenticar_usuario(db, "mezcla1", "Clave1234", None) is usuario
+
+
+def test_cinco_fallos_recientes_bloquean_aunque_haya_viejos_antes(db, crear_usuario):  # C2
+    crear_usuario(username="mezcla2", password="Clave1234")
+    _fallos_a(db, "mezcla2", [25, 24, 23])  # viejos, pero dentro de la ventana de consulta
+    _fallos_a(db, "mezcla2", [10, 8, 6, 4, 2])  # 5 dentro de los 15 min
+    with pytest.raises(auth.CredencialesInvalidas) as error:
+        auth.autenticar_usuario(db, "mezcla2", "Clave1234", None)
+    assert error.value.mensaje == "Usuario o contraseña incorrectos"
+    assert _ultima_auditoria(db, "auth.login_fallido").estado_nuevo["detalle"] == "Bloqueado temporalmente"
+
+
 def test_huella_de_reset_no_expone_el_hash(crear_usuario):
     usuario = crear_usuario()
     huella = auth._huella(usuario)

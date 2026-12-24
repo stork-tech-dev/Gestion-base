@@ -265,7 +265,7 @@ reseteo se aplica por la API.)
 
 ### Roles (`/api/v1/roles`, solo Admin)
 ```
-GET    /roles?nombre=&activo=&es_sistema=   → listado con cantidad_usuarios
+GET    /roles?pagina=&tamano=&nombre=&activo=&es_sistema=   → listado paginado con cantidad_usuarios
 POST   /roles                               → crear (201)
 PUT    /roles/{id}                          → editar
 PATCH  /roles/{id}/estado                   → activar/desactivar
@@ -273,6 +273,9 @@ DELETE /roles/{id}                          → eliminar (no-sistema, sin usuari
 GET    /roles/{id}/permisos                 → árbol del rol
 PUT    /roles/{id}/permisos                 → guardar árbol
 ```
+`GET /roles` es paginado: `pagina` (≥ 1, por defecto 1) y `tamano` (1–100, por defecto 10).
+Responde `{total, pagina, tamano, resultados}`, donde `resultados` trae cada rol con
+`cantidad_usuarios`. Una página más allá del final devuelve `resultados` vacío con el `total` real.
 
 ### Usuarios (`/api/v1/usuarios`)
 ```
