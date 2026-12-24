@@ -10,8 +10,6 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
   dejar al dueño solo para las migraciones.
 - **Compose de producción.** Override sin `--reload` y sin montar el código
   (`./backend`), imagen sin herramientas de compilación, contenedor sin root.
-- **Bloqueo de login deslizante.** Cada intento durante el bloqueo lo
-  extiende 15 minutos más; decidir si se prefiere una duración fija.
 - **Notas de Railway en el README:** volumen para `/uploads`, backups (el
   servicio `backup` no existe allí) y zona horaria del Postgres administrado.
 - **Pin y SRI de los CDN** (Tailwind, htmx, Alpine, Chart.js en la pantalla de reportes).
