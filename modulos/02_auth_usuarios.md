@@ -194,6 +194,9 @@ En cada request (salvo `/api/v1/auth/login`, `/api/v1/auth/refresh`, `/static`,
 
 ### `/app/services/roles.py`
 - `listar_roles(nombre, activo, es_sistema)` con `cantidad_usuarios`.
+- `listar_roles_paginado(nombre, activo, es_sistema, pagina, tamano)` → `(items, total)`,
+  mismo filtro y orden (`lower(nombre)`, `id`); lo usa `GET /roles`. `listar_roles` sigue
+  devolviendo todos (filtro de rol de la pantalla de usuarios).
 - `crear_rol`: nombre obligatorio y único; crea `rol_permisos` vacíos (todo FALSE)
   para todos los módulos (`permisos.crear_permisos_vacios`).
 - `editar_rol`: los de sistema no se renombran (solo descripción).
