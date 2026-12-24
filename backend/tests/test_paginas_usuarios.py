@@ -36,3 +36,14 @@ def test_formulario_de_usuario_protege_los_accesos(crear_usuario, iniciar_sesion
     assert ':disabled="form.id &amp;&amp; !_cargaInicialLista"' in html
     # La contraseña es obligatoria solo en el alta.
     assert 'x-show="!form.id">*</span>' in html
+
+
+def test_filtro_de_rol_muestra_todos_los_roles_sin_paginar(client, crear_usuario, headers_de, iniciar_sesion):
+    admin = crear_usuario("admin")
+    h = headers_de(admin)
+    nombres = [f"Rol filtro {i:02d}" for i in range(12)]  # más que el tamaño por defecto (10)
+    for n in nombres:
+        assert client.post("/api/v1/roles", json={"nombre": n}, headers=h).status_code == 201
+    html = iniciar_sesion(admin).get("/usuarios").text
+    for n in nombres:
+        assert f"&#34;{n}&#34;" in html

@@ -3,9 +3,10 @@ from sqlalchemy import func, select
 
 from app.core.auditoria import registrar_auditoria, snapshot
 from app.core.errores import DatoInvalido, NoEncontrado, ReglaDeNegocio
-from app.core.utils import filtro_texto, normalizar_texto
+from app.core.utils import filtro_texto, normalizar_texto, paginar
 from app.models import Rol, Usuario
 from app.services.permisos import crear_permisos_vacios
+from app.services.usuarios import TAMANO_MAXIMO
 
 
 def obtener_rol(db, rol_id: int) -> Rol:
@@ -22,19 +23,41 @@ def cantidad_usuarios(db, rol_id: int, solo_activos: bool = False) -> int:
     return db.scalar(select(func.count()).select_from(Usuario).where(*condiciones))
 
 
-def listar_roles(db, *, nombre: str | None = None, activo: bool | None = None,
-                 es_sistema: bool | None = None) -> list[tuple[Rol, int]]:
+def _consulta_roles(nombre: str | None, activo: bool | None, es_sistema: bool | None):
+    """Consulta (Rol, cantidad de usuarios) con los filtros; los filtros viven solo acá."""
     cantidad = (
         select(func.count(Usuario.id)).where(Usuario.rol_id == Rol.id).correlate(Rol).scalar_subquery()
     )
-    consulta = select(Rol, cantidad).order_by(Rol.es_sistema.desc(), func.lower(Rol.nombre))
+    consulta = select(Rol, cantidad)
     if nombre:
         consulta = consulta.where(filtro_texto(Rol.nombre, nombre))
     if activo is not None:
         consulta = consulta.where(Rol.activo.is_(activo))
     if es_sistema is not None:
         consulta = consulta.where(Rol.es_sistema.is_(es_sistema))
+    return consulta
+
+
+def _ordenada(consulta):
+    # Orden determinístico: por nombre y por id si empatan (ninguna página repite ni se saltea roles).
+    return consulta.order_by(func.lower(Rol.nombre), Rol.id)
+
+
+def listar_roles(db, *, nombre: str | None = None, activo: bool | None = None,
+                 es_sistema: bool | None = None) -> list[tuple[Rol, int]]:
+    """Todos los roles (sin paginar): lo usa el filtro de rol de la pantalla de usuarios."""
+    consulta = _ordenada(_consulta_roles(nombre, activo, es_sistema))
     return [(rol, total) for rol, total in db.execute(consulta).all()]
+
+
+def listar_roles_paginado(db, *, nombre: str | None = None, activo: bool | None = None,
+                          es_sistema: bool | None = None, pagina: int = 1,
+                          tamano: int = 10) -> tuple[list[tuple[Rol, int]], int]:
+    pagina, tamano = paginar(pagina, tamano, TAMANO_MAXIMO)
+    consulta = _consulta_roles(nombre, activo, es_sistema)
+    total = db.scalar(select(func.count()).select_from(consulta.subquery()))
+    filas = db.execute(_ordenada(consulta).offset((pagina - 1) * tamano).limit(tamano)).all()
+    return [(rol, cant) for rol, cant in filas], total
 
 
 def _validar_nombre_libre(db, nombre: str, excepto_id: int | None = None) -> str:

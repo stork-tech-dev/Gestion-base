@@ -1,14 +1,16 @@
 """Roles y su árbol de permisos (solo Admin)."""
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.seguridad import requiere_admin
 from app.core.utils import ip_de_request
 from app.models import Usuario
+from app.schemas.comunes import RespuestaPaginada
 from app.schemas.permisos import ActualizarPermisos, ArbolPermisos
 from app.schemas.roles import RolCrear, RolEditar, RolEstado, RolResponse
 from app.services import permisos, roles
+from app.services.usuarios import TAMANO_MAXIMO
 
 router = APIRouter(prefix="/roles", tags=["roles"])
 
@@ -17,10 +19,14 @@ def _respuesta(db, rol) -> RolResponse:
     return RolResponse.desde(rol, roles.cantidad_usuarios(db, rol.id))
 
 
-@router.get("", response_model=list[RolResponse])
+@router.get("", response_model=RespuestaPaginada[RolResponse])
 def listar(nombre: str | None = None, activo: bool | None = None, es_sistema: bool | None = None,
+           pagina: int = Query(1, ge=1), tamano: int = Query(10, ge=1, le=TAMANO_MAXIMO),
            db: Session = Depends(get_db), _: Usuario = Depends(requiere_admin)):
-    return [RolResponse.desde(rol, total) for rol, total in roles.listar_roles(db, nombre=nombre, activo=activo, es_sistema=es_sistema)]
+    items, total = roles.listar_roles_paginado(db, nombre=nombre, activo=activo, es_sistema=es_sistema,
+                                               pagina=pagina, tamano=tamano)
+    return RespuestaPaginada(total=total, pagina=pagina, tamano=tamano,
+                             resultados=[RolResponse.desde(rol, cant) for rol, cant in items])
 
 
 @router.post("", response_model=RolResponse, status_code=201)
