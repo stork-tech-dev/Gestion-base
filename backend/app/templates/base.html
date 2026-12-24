@@ -78,8 +78,9 @@
           </ul>
         </div>
       </div>
-      <div class="relative" x-data="{ abierto: false }" @click.outside="abierto = false">
-        <button type="button" class="inline-flex min-h-toque items-center gap-2 rounded-pill bg-accent px-3 text-sm font-semibold text-texto-invert"
+      <div class="relative" x-data="{ abierto: false }" @click.outside="abierto = false"
+           @keydown.escape="if (abierto) { abierto = false; $refs.boton.focus() }">
+        <button type="button" x-ref="boton" class="inline-flex min-h-toque items-center gap-2 rounded-pill bg-accent px-3 text-sm font-semibold text-texto-invert"
                 @click="abierto = !abierto" :aria-expanded="abierto">
           {{ icono("usuario", "w-4 h-4") }}<span class="max-w-[8rem] truncate">{{ usuario_actual.nombre.split()[0] }}</span>
         </button>
