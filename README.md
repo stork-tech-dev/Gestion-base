@@ -56,6 +56,21 @@ controla el cliente) al registrar la IP en la auditoría: `0` = conexión
 directa / docker compose local (default); `1` = detrás de un proxy propio
 como Railway o un nginx propio.
 
+## DESPLIEGUE EN RAILWAY
+Railway no usa el `docker compose` local, así que hay tres puntos que resolver
+aparte:
+
+- **Archivos subidos:** `/uploads` (fotos de productos) necesita un volumen
+  persistente montado en esa ruta. Sin volumen, las fotos se pierden en cada
+  despliegue.
+- **Backups:** el servicio `backup` del compose no existe en Railway. Los
+  backups de la base (y de `/uploads`, si corresponde) hay que resolverlos por
+  separado, con una solución propia del despliegue.
+- **Zona horaria:** el Postgres administrado puede tener una zona horaria
+  distinta de la del compose local. Conviene fijar `America/Argentina/Buenos_Aires`
+  en las variables `TZ` y `PGTZ` para que fechas, cierres de caja y backups
+  coincidan con la hora del negocio.
+
 ## CÓMO CORRER LOS TESTS
 Para correr todos los tests (JavaScript y Python) de una vez, desde la raíz del
 proyecto, con un PostgreSQL descartable en Docker (necesita Docker):
