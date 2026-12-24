@@ -15,7 +15,7 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
 - **Pin y SRI de los CDN** (Tailwind, htmx, Alpine, Chart.js en la pantalla de reportes).
 
 ## Módulo 02-B: pendientes que quedaron
-- Roles sin paginación; filtros de usuarios solo por nombre, rol y estado;
+- Filtros de usuarios solo por nombre, rol y estado;
   para no-admins el filtro de rol muestra solo "vendedor".
 - Convención única para los filtros (placeholder o label) antes de 03-09.
 - El token de recuperación viaja en la URL (queda en logs de acceso):

@@ -16,10 +16,9 @@
       guardando: false,
       _espera: null,
       _ultima: window.ultimaRespuesta(),
-
-      get total() {
-        return this.filas.length;
-      },
+      pagina: 1,
+      tamano: 10,
+      total: 0,
 
       init() {
         this.cargar();
@@ -27,24 +26,42 @@
 
       filtrar() {
         clearTimeout(this._espera);
-        this._espera = setTimeout(() => this.cargar(), 400);
+        this._espera = setTimeout(() => { this.pagina = 1; this.cargar(); }, 400);
+      },
+
+      // Cambio de un select: vuelve a la primera página.
+      cambiarFiltro() {
+        this.pagina = 1;
+        this.cargar();
       },
 
       limpiarFiltros() {
         this.filtros = { nombre: '', tipo: '', estado: '' };
+        this.pagina = 1;
         this.cargar();
+      },
+
+      // Última página que existe para `total` (mínimo 1). Puro, para poder testearlo.
+      paginaValida(total) {
+        return Math.max(1, Math.ceil(total / this.tamano));
       },
 
       async cargar() {
         this.cargando = true;
-        const params = new URLSearchParams();
+        const params = new URLSearchParams({ pagina: this.pagina, tamano: this.tamano });
         if (this.filtros.nombre.trim()) params.set('nombre', this.filtros.nombre.trim());
         if (this.filtros.tipo) params.set('es_sistema', this.filtros.tipo === 'sistema');
         if (this.filtros.estado) params.set('activo', this.filtros.estado === 'activos');
         try {
-          const filas = await this._ultima(window.pedir(`${API}?${params}`));
-          if (filas === undefined) return;  // llegó un pedido más nuevo
-          this.filas = filas;
+          const respuesta = await this._ultima(window.pedir(`${API}?${params}`));
+          if (respuesta === undefined) return;  // llegó un pedido más nuevo
+          // Página vacía (se borró/desactivó el último de la última página): ir a la última válida.
+          if (respuesta.resultados.length === 0 && respuesta.total > 0 && this.pagina > 1) {
+            this.pagina = this.paginaValida(respuesta.total);
+            return this.cargar();
+          }
+          this.filas = respuesta.resultados;
+          this.total = respuesta.total;
           this.cargando = false;
         } catch (e) {
           window.toast(e.message, 'error');
