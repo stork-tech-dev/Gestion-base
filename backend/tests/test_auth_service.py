@@ -237,6 +237,82 @@ def test_los_fallos_viejos_no_bloquean(db, crear_usuario):
     assert auth.autenticar_usuario(db, "viejo", "Clave1234", None) is usuario
 
 
+def _fallos_a(db, username, minutos_atras, detalle="Contraseña incorrecta"):
+    """Inserta fallos de login con el timestamp indicado (minutos atrás)."""
+    for minutos in minutos_atras:
+        db.add(Auditoria(accion="auth.login_fallido", entidad="usuario",
+                         estado_nuevo={"username": username, "detalle": detalle},
+                         timestamp=ahora_db() - timedelta(minutes=minutos)))
+    db.flush()
+
+
+def test_bloqueo_dura_15_minutos_desde_el_quinto_fallo(db, crear_usuario):  # C1
+    crear_usuario(username="fijo1", password="Clave1234")
+    for _ in range(auth.INTENTOS_MAXIMOS):
+        with pytest.raises(auth.CredencialesInvalidas):
+            auth.autenticar_usuario(db, "fijo1", "mala", None)
+    quinto = db.scalar(select(Auditoria.timestamp).where(Auditoria.accion == "auth.login_fallido")
+                       .order_by(Auditoria.id.desc()))
+    assert auth._bloqueado_hasta(db, "fijo1") == quinto + timedelta(minutes=auth.BLOQUEO_MINUTOS)
+
+
+def test_bloqueo_sigue_vigente_cerca_del_final(db, crear_usuario):  # C1
+    crear_usuario(username="fijo1b", password="Clave1234")
+    _fallos_a(db, "fijo1b", [20, 19, 18, 17, 14])  # quinto fallo hace 14 min
+    with pytest.raises(auth.CredencialesInvalidas):
+        auth.autenticar_usuario(db, "fijo1b", "Clave1234", None)
+
+
+@pytest.mark.parametrize("password", ["Clave1234", "mala"])
+def test_intento_bloqueado_da_el_mismo_error_y_detalle(db, crear_usuario, password):  # C2
+    crear_usuario(username="fijo2", password="Clave1234")
+    _fallos_a(db, "fijo2", [5, 4, 3, 2, 1])
+    with pytest.raises(auth.CredencialesInvalidas) as error:
+        auth.autenticar_usuario(db, "fijo2", password, None)
+    assert error.value.mensaje == "Usuario o contraseña incorrectos"
+    assert _ultima_auditoria(db, "auth.login_fallido").estado_nuevo["detalle"] == "Bloqueado temporalmente"
+
+
+def test_intento_durante_el_bloqueo_no_lo_extiende(db, crear_usuario):  # C3
+    crear_usuario(username="fijo3", password="Clave1234")
+    for _ in range(auth.INTENTOS_MAXIMOS):
+        with pytest.raises(auth.CredencialesInvalidas):
+            auth.autenticar_usuario(db, "fijo3", "mala", None)
+    antes = auth._bloqueado_hasta(db, "fijo3")
+    for password in ("mala", "Clave1234", "mala"):
+        with pytest.raises(auth.CredencialesInvalidas):
+            auth.autenticar_usuario(db, "fijo3", password, None)
+    assert auth._bloqueado_hasta(db, "fijo3") == antes
+
+
+def test_intentos_bloqueados_no_impiden_entrar_a_los_15_minutos(db, crear_usuario):  # C3
+    usuario = crear_usuario(username="fijo3b", password="Clave1234")
+    _fallos_a(db, "fijo3b", [17.5, 17.4, 17.3, 17.2, 16])  # quinto fallo hace 16 min
+    # Intentos bloqueados que, contados como fallos, mantendrían el bloqueo.
+    _fallos_a(db, "fijo3b", [10, 8, 6, 4, 2], detalle="Bloqueado temporalmente")
+    assert auth.autenticar_usuario(db, "fijo3b", "Clave1234", None) is usuario
+
+
+def test_vencido_el_bloqueo_entra_y_el_contador_vuelve_a_cero(db, crear_usuario):  # C4
+    usuario = crear_usuario(username="fijo4", password="Clave1234")
+    _fallos_a(db, "fijo4", [20, 19, 18, 17, 16])
+    assert auth.autenticar_usuario(db, "fijo4", "Clave1234", None) is usuario
+    # Contador en cero: hacen falta 5 fallos nuevos para volver a bloquear.
+    for _ in range(auth.INTENTOS_MAXIMOS - 1):
+        with pytest.raises(auth.CredencialesInvalidas):
+            auth.autenticar_usuario(db, "fijo4", "mala", None)
+    assert auth._bloqueado_hasta(db, "fijo4") is None
+    assert auth.autenticar_usuario(db, "fijo4", "Clave1234", None) is usuario
+
+
+def test_cuatro_fallos_y_clave_correcta_entra(db, crear_usuario):  # C5
+    usuario = crear_usuario(username="fijo5", password="Clave1234")
+    for _ in range(auth.INTENTOS_MAXIMOS - 1):
+        with pytest.raises(auth.CredencialesInvalidas):
+            auth.autenticar_usuario(db, "fijo5", "mala", None)
+    assert auth.autenticar_usuario(db, "fijo5", "Clave1234", None) is usuario
+
+
 def test_huella_de_reset_no_expone_el_hash(crear_usuario):
     usuario = crear_usuario()
     huella = auth._huella(usuario)

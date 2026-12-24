@@ -25,7 +25,8 @@ MENSAJE_CREDENCIALES = "Usuario o contraseña incorrectos"
 ACTIVIDAD_MINIMA = timedelta(minutes=1)  # registrar_actividad escribe como mucho una vez por minuto
 RESET_MINUTOS = 30
 # Freno a la fuerza bruta: con INTENTOS_MAXIMOS fallos del mismo username en
-# los últimos BLOQUEO_MINUTOS, el login queda bloqueado (aun con la clave correcta).
+# BLOQUEO_MINUTOS, el login queda bloqueado BLOQUEO_MINUTOS fijos desde el último
+# fallo (aun con la clave correcta); los intentos bloqueados no lo extienden.
 INTENTOS_MAXIMOS = 5
 BLOQUEO_MINUTOS = 15
 DETALLE_BLOQUEADO = "Bloqueado temporalmente"
@@ -180,15 +181,35 @@ def _username_auditable(username: str) -> str:
     return username if _USERNAME_AUDITABLE.match(username) else USERNAME_INVALIDO
 
 
-def _fallos_recientes(db, username: str) -> int:
-    desde = ahora_db() - timedelta(minutes=BLOQUEO_MINUTOS)
-    return db.scalar(
-        select(func.count()).select_from(Auditoria).where(
+def _bloqueado_hasta(db, username: str) -> datetime | None:
+    """Fin del bloqueo vigente del username, o None si no está bloqueado.
+
+    El bloqueo dura BLOQUEO_MINUTOS fijos desde el INTENTOS_MAXIMOS-ésimo fallo
+    real (dentro de una ventana de BLOQUEO_MINUTOS). Los intentos hechos durante
+    el bloqueo (detalle «Bloqueado temporalmente») no cuentan ni lo prolongan.
+    Al vencer, el contador de fallos arranca de cero."""
+    ahora_ = ahora_db()
+    duracion = timedelta(minutes=BLOQUEO_MINUTOS)
+    # Un bloqueo vigente nació de fallos de hace menos de 2 × BLOQUEO_MINUTOS.
+    desde = ahora_ - 2 * duracion
+    filas = db.scalars(
+        select(Auditoria.timestamp).where(
             Auditoria.accion == "auth.login_fallido",
             Auditoria.timestamp >= desde,
             Auditoria.estado_nuevo["username"].astext == _username_auditable(username),
-        )
-    )
+            func.coalesce(Auditoria.estado_nuevo["detalle"].astext, "") != DETALLE_BLOQUEADO,
+        ).order_by(Auditoria.timestamp)
+    ).all()
+    hasta = None
+    contados: list[datetime] = []
+    for momento in filas:
+        if hasta is not None and momento < hasta:
+            continue  # fallo dentro de un bloqueo ya calculado: no suma
+        contados = [c for c in contados if c > momento - duracion] + [momento]
+        if len(contados) >= INTENTOS_MAXIMOS:
+            hasta = momento + duracion
+            contados = []
+    return hasta if hasta is not None and hasta > ahora_ else None
 
 
 def _registrar_intento(db, usuario, username, exitoso, detalle, ip) -> None:
@@ -227,7 +248,7 @@ def autenticar_usuario(db, username: str, password: str, ip: str | None) -> Usua
     # descarta y solo sirve para pagar el costo de bcrypt y que el tiempo de
     # respuesta no delate el caso. Un usuario bloqueado nunca se compara contra su
     # hash real.
-    if _fallos_recientes(db, username) >= INTENTOS_MAXIMOS:
+    if _bloqueado_hasta(db, username) is not None:
         # Se paga igual el costo de bcrypt: el tiempo no revela el bloqueo.
         verificar_password(password, _HASH_SENUELO)
         detalle = DETALLE_BLOQUEADO
