@@ -80,8 +80,7 @@ que conviene resolverlos. Al resolver uno, borrarlo de esta lista.
   toasts de error, uno por catálogo): agregar un flag `puede_ver_productos`
   al contexto de esas páginas y no pedir esas rutas cuando falta.
 - Tests de concurrencia reales (dos `finalizar` o dos `iniciar` en paralelo,
-  con conexiones/hilos separados) y tests JS (`node --test`) de `stock.js` y
-  `auditorias.js`: hoy ninguno de los dos módulos tiene cobertura JS propia.
+  con conexiones/hilos separados).
 
 ## Módulo 06: pendientes
 - **`venta.descuento` se hereda del permiso general `ventas crear`**
